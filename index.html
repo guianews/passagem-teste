@@ -135,7 +135,7 @@ const SNA=['Sim','Não','A confirmar'];
 const guiaFechado=()=>{try{return localStorage.getItem('pt_guia_'+VIEW)==='0';}catch(e){return false;}};
 function guiaTg(el){try{localStorage.setItem('pt_guia_'+VIEW,el.open?'1':'0');}catch(e){}const m=el.querySelector('summary .mini');if(m)m.textContent='(toque para '+(el.open?'fechar':'abrir')+')';}
 const passos=(t,a)=>'<details class="passos"'+(guiaFechado()?'':' open')+' ontoggle="guiaTg(this)"><summary><b>📘 '+t+'</b> <span class="mini">(toque para '+(guiaFechado()?'abrir':'fechar')+')</span></summary><ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>';
-const AREAS=[['OPERAÇÃO','Operação'],['SAC','SAC'],['GESTÃO','Gestão'],['PROGRAMAÇÃO','Programação']];const areaRot=a=>(AREAS.find(x=>x[0]===a)||[0,a])[1];
+const AREAS=[['OPERAÇÃO','Operação'],['SAC','SAC'],['GESTÃO','Gestão'],['PROGRAMAÇÃO','Programação'],['EMISSÃO','Emissão'],['GR','GR'],['CONTRATAÇÃO','Contratação']];const areaRot=a=>(AREAS.find(x=>x[0]===a)||[0,a])[1];
 const pessoasAtivas=()=>(D.pessoas||[]).filter(p=>p.ativo);
 const pessoa=id=>(D.pessoas||[]).find(p=>p.id===id)||null;
 const minhaPessoa=()=>((D.pessoas||[]).find(p=>p.ativo&&p.id===D.eu)||{}).id||'';
@@ -151,15 +151,15 @@ try{google.script.history.setChangeHandler(e=>{const st=(e&&e.state)||{};const n
  if(st.v){NAV=NAV.slice(0,Math.max(0,n-1));NAV.push({v:st.v,a:st.a||null});go(st.v,st.a||null,true);}else{NAV=[];go('home',null,true);}});}catch(e){}
 function go(v,arg,pop){fecharSheet();VIEW=v;navPush(v,arg,pop);$('bar').style.display='none';clearInterval(AC_T);window.scrollTo({top:0,behavior:'smooth'});
  if(v==='home')home();else if(v==='nova')novaForm(arg);else if(v==='aceitar')listaAceitar();else if(v==='hist')historico();else if(v==='p')abrir(arg);else if(v==='pessoas')pessoasTela();else if(v==='ok')abrir(arg);}
-async function carregar(){try{D=await api('apiBastaoInicio',{});$('me').innerHTML='<span style="display:inline-flex;align-items:center;gap:8px">'+avatar(D.euNome,D.eu)+'<button class="btn b-gh sm" onclick="sair()">Sair</button></span>';}catch(e){if(!e||!e.auth)$('main').innerHTML='<div class="card empty"><div class="e">🔒</div>'+esc(e.message||e)+'</div>';throw e;}}
+async function carregar(){try{D=await api('apiBastaoInicio',{});$('me').innerHTML='<span style="display:inline-flex;align-items:center;gap:8px">'+avatar(D.euNome,D.eu)+perfilBtn()+'<button class="btn b-gh sm" onclick="sair()">Sair</button></span>';}catch(e){if(!e||!e.auth)$('main').innerHTML='<div class="card empty"><div class="e">🔒</div>'+esc(e.message||e)+'</div>';throw e;}}
 const nomeDe=e=>e===D.eu?(D.euNome||''):(((D.usuarios||[]).find(u=>u.email===e)||{}).nome||String(e).split('@')[0]);
 function itemHtml(b,urg){return '<div class="it'+(urg?' urg':'')+'" onclick="go(\'p\',\''+b.id+'\')">'+avatar(meu(b)?b.paraNome:b.deNome,meu(b)?b.paraEmail:b.deEmail)+
- '<div class="grow"><div class="t">'+esc(b.tema==='PASSAGEM DE TURNO'?'Turno '+b.turno+' · '+b.envio.slice(0,10):b.tema+' · '+b.turno)+'</div><div class="m">'+(meu(b)?'Para '+esc(b.paraNomes||b.paraNome):'De '+esc(b.deNome))+' · '+esc(b.envio.slice(11))+(b.deNome&&b.deNome===b.paraNome?' · <b>mesma pessoa</b>':'')+(b.dois&&b.status==='PENDENTE'?' · <b>'+esc(b.aceitosN+' de '+b.totalRecebedores+' aceitaram')+'</b>':'')+'</div></div>'+chip(b.status)+'</div>';}
+ '<div class="grow"><div class="t">'+esc(b.tema==='PASSAGEM DE TURNO'?'Turno '+b.turno+' · '+b.envio.slice(0,10):b.tema+' · '+b.turno)+'</div><div class="m">'+(meu(b)?'Para '+esc(b.paraNomes||b.paraNome):'De '+esc(b.deNome))+' · '+esc(b.envio.slice(11))+((b.conteudo||{}).setor?' · <span class="setor">'+esc(areaRot(b.conteudo.setor))+'</span>':'')+(b.deNome&&b.deNome===b.paraNome?' · <b>mesma pessoa</b>':'')+(b.dois&&b.status==='PENDENTE'?' · <b>'+esc(b.aceitosN+' de '+b.totalRecebedores+' aceitaram')+'</b>':'')+'</div></div>'+chip(b.status)+'</div>';}
 
 /* ---------- HOME ---------- */
 function home(){const n=D.paraMim.length,env=D.enviadosPendentes.filter(b=>b.status==='PENDENTE'),dev=D.enviadosPendentes.filter(b=>b.status==='DEVOLVIDO PARA CORREÇÃO');
  const envHtml=b=>'<div class="it urg" onclick="go(\'p\',\''+b.id+'\')">'+avatar(b.paraNome,b.paraEmail)+'<div class="grow"><div class="t">'+esc('Turno '+b.turno+' · '+b.envio.slice(0,10))+'</div><div class="m">'+esc(b.envio.slice(11))+'</div></div><span class="chip c-pend">'+esc(b.aguardando||('Aguardando aceite de '+String(b.paraNome||'').split(' ')[0]))+'</span></div>';
- $('main').innerHTML='<div class="view"><h1>Olá, '+esc(nomeDe(D.eu).split(' ')[0])+' 👋</h1><p class="sub">'+passos('Como usar',['Toque em <b>Nova passagem</b> para registrar o seu turno. A ficha muda conforme o seu setor (SAC, Programação, Operação ou Gestão).','Escolha <b>quem passa</b> e <b>quem recebe</b> (cadastre nomes em <b>Pessoas</b>).','Quem recebe abre em <b>Para eu aceitar</b>, confere e dá o aceite.','Suas passagens enviadas aparecem abaixo até serem aceitas.'])+(n?'Você tem <b>'+n+'</b> passagem(ns) aguardando seu aceite.':'Tudo em dia por aqui.')+'</p>'+
+ $('main').innerHTML='<div class="view"><h1>Olá, '+esc(nomeDe(D.eu).split(' ')[0])+' 👋</h1><p class="sub">'+perfilCard()+passos('Como usar',['Toque em <b>Nova passagem</b> para registrar o seu turno. A ficha muda conforme o seu setor (SAC, Programação, Operação, Emissão, GR, Contratação ou Gestão).','Para trocar a <b>sua função</b> ou os <b>seus motoristas</b> (SAC) / <b>operações e motoristas acrescentados</b> (Programação, Operação, Emissão, GR), toque em <b>👤 Meu perfil</b> no topo da tela ou no cartão da Home.','Escolha <b>quem passa</b> e <b>quem recebe</b> (cadastre nomes em <b>Pessoas</b>).','Quem recebe abre em <b>Para eu aceitar</b>, confere e dá o aceite.','Suas passagens enviadas aparecem abaixo até serem aceitas.'])+(n?'Você tem <b>'+n+'</b> passagem(ns) aguardando seu aceite.':'Tudo em dia por aqui.')+'</p>'+
  '<div class="big"><button class="bc pri" onclick="go(\'nova\')"><div class="ic">✍️</div><b>Nova passagem</b><span>Ficha do seu setor: SAC, veículos, cancelados, reentregas</span></button>'+
  '<button class="bc" onclick="go(\'aceitar\')">'+(n?'<div class="n">'+n+'</div>':'')+'<div class="ic" style="background:var(--red2)">✅</div><b>Para eu aceitar</b><span>'+(n?n+' aguardando você':'Nenhuma pendente')+'</span></button>'+
  '<button class="bc" onclick="go(\'hist\')"><div class="ic" style="background:var(--bg)">🕘</div><b>Histórico</b><span>Todas as passagens e comentários</span></button>'+
@@ -185,11 +185,12 @@ async function historico(){const st=['','PENDENTE','ACEITO','ACEITO COM RESSALVA
 
 /* ---------- FORMULÁRIO ---------- */
 const novoF=()=>({turno:(h=>h>=6&&h<18?'Dia':'Noite')(new Date().getHours()),de:'',para:'',para2:'',data_prog:'',total_planos:'',planos_programados:'',carregados:'',pend_carreg:'',impactados:[],cancelados:[],sac:[{}],reentregas:[],pendencias:{itens:[],outra:''},obs:'',
- setor:'',ops:null,veic:{},cont:{total:'',indisp:'',ofert:'',prog:'',carreg:'',aguard:''},contMan:{},sac_status:[]});
+ setor:'',ops:null,veic:{},cont:{total:'',indisp:'',ofert:'',prog:'',carreg:'',aguard:''},contMan:{},sac_status:[],contratacao:[]});
 let ABERTA=0;
 /* v14: ficha por setor (área de quem passa em Pessoas). Cada item: [título, ícone, preenchida?, chave] */
 const SEC_DEF={
  SACST:['SAC · ENTREGAS DOS MEUS MOTORISTAS','📦',f=>f.sac_status.length>0],
+ SACMOT:['MEUS MOTORISTAS','👤',f=>true],
  SAC:['SAC · OCORRÊNCIAS POR PLANO','🚚',f=>f.sac.some(x=>x.plano||x.placa)],
  VEIC:['VEÍCULOS','🚛',f=>f.cont.total!==''||Object.keys(f.veic).some(k=>f.veic[k])],
  PROG:['PROGRAMAÇÃO','📊',f=>!!(f.total_planos!==''||f.carregados!=='')],
@@ -197,8 +198,12 @@ const SEC_DEF={
  CANC:['CARGAS CANCELADAS E MOTIVO','⛔',f=>f.cancelados.length>0],
  REE:['REENTREGAS','🔁',f=>f.reentregas.length>0],
  PEND:['PENDÊNCIAS PARA O PRÓXIMO TURNO','📌',f=>f.pendencias.itens.length>0||!!f.pendencias.outra],
- OBS:['OBSERVAÇÕES','📝',f=>!!f.obs]};
-const FICHAS={'SAC':['SACST','SAC','CAFE','CANC','REE','PEND','OBS'],'PROGRAMAÇÃO':['VEIC','PROG','CAFE','CANC','REE','PEND','OBS'],'OPERAÇÃO':['VEIC','CAFE','CANC','REE','PEND','OBS'],'GESTÃO':['CAFE','CANC','REE','PEND','OBS']};
+ OBS:['OBSERVAÇÕES','📝',f=>!!f.obs],
+ CONTR:['CONTRATAÇÃO','🤝',f=>contrLinhas(f.contratacao).length>0]};
+const FICHAS={'SAC':['SACST','SAC','CAFE','CANC','REE','PEND','OBS'],'PROGRAMAÇÃO':['VEIC','PROG','CAFE','CANC','REE','PEND','OBS'],'OPERAÇÃO':['VEIC','CAFE','CANC','REE','PEND','OBS'],'GESTÃO':['CAFE','CANC','REE','PEND','OBS'],'EMISSÃO':['VEIC','PROG','CAFE','CANC','REE','PEND','OBS'],'GR':['VEIC','PROG','CAFE','CANC','REE','PEND','OBS'],'CONTRATAÇÃO':['CONTR']};
+/* v14c: ficha SAC sem "ocorrências por plano", "cargas canceladas" e "reentregas" (o status das entregas já responde). */
+FICHAS.SAC=['SACST','SACMOT','CAFE','PEND','OBS'];
+const SETORES_PROG=['PROGRAMAÇÃO','EMISSÃO','GR'],SETORES_VEIC=['PROGRAMAÇÃO','OPERAÇÃO','EMISSÃO','GR'];
 const setorF=()=>{const p=pessoa(F.de);return (p&&FICHAS[p.area])?p.area:'GESTÃO';};
 let SECS=[];
 function montaSecs(){F.setor=setorF();SECS=FICHAS[F.setor].map(k=>SEC_DEF[k].concat([k]));}
@@ -232,14 +237,16 @@ function secBody(i){const k=SECS[i][3];
  if(k==='CANC')return '<div class="hint">⛔ Cargas canceladas de <b>qualquer cliente</b> no turno, com o motivo.</div>'+F.cancelados.map((x,j)=>'<div class="rep"><button class="x" onclick="rmRep(\'cancelados\','+j+')">✕</button><div class="g2 m1">'+fld('Cliente',inp('cancelados.'+j+'.cliente','','Ex.: CAFÉ 3C, ARCOR, FLORA, SUPPLEY…'))+fld('Plano / carga',inp('cancelados.'+j+'.plano','','Nº do plano ou carga'))+'</div>'+fld('Motivo',inp('cancelados.'+j+'.motivo','','Motivo do cancelamento'))+'</div>').join('')+'<button class="add" onclick="addRep(\'cancelados\')">+ Adicionar carga cancelada</button>';
  if(k==='VEIC')return veicBody();
  if(k==='SACST')return sacBody();
+ if(k==='SACMOT')return sacMotBody();
+ if(k==='CONTR')return contratBody();
  return fld('Observações ou orientações para o próximo turno',ta('obs','Ex.: atenção ao cliente X, recebe só até 11h…'));}
 /* ---------- v14 · Veículos ativos (Programação / Operação) ---------- */
 const VST=[['indisp','Indisponível'],['ofert','Ofertado para o cliente'],['prog','Programado'],['carreg','Carregado'],['aguard','Aguardando carregamento']];
 const CONT_ROT={total:'Total veículos',indisp:'Veículos indisponíveis',ofert:'Veículos ofertados para o cliente',prog:'Veículos programados',carreg:'Veículos carregados',aguard:'Veículos aguardando carregamento'};
 let VEICD=null,SACD=null;
 function opsF(){if(F.ops)return F.ops;const p=pessoa(F.de);return (p&&p.operacoes)||[];}
-function veicLista(){const ops=opsF();return ((VEICD&&VEICD.lista)||[]).filter(v=>ops.indexOf(v.operacao)>=0);}
-function recalcCont(){if(!VEICD||!VEICD.ok)return;const l=veicLista(),c=F.cont,m=F.contMan;if(!m.total)c.total=l.length;
+function veicLista(){const ops=opsF();return ((VEICD&&VEICD.lista)||[]).filter(v=>ops.indexOf(v.operacao)>=0).concat(extrasDe(F.de));}
+function recalcCont(){if((!VEICD||!VEICD.ok)&&!extrasDe(F.de).length)return;const l=veicLista(),c=F.cont,m=F.contMan;if(!m.total)c.total=l.length;
  VST.forEach(x=>{if(!m[x[0]])c[x[0]]=l.filter(v=>F.veic[v.id]===x[0]).length;});}
 async function carregaVeic(){if(VEICD)return;try{VEICD=await api('apiVeiculos');}catch(e){VEICD={ok:false,lista:[],aviso:(e&&e.message)||String(e)};}recalcCont();if(VIEW==='nova')renderForm(true);}
 function tgOp(o){const a=opsF().slice(),i=a.indexOf(o);if(i>=0)a.splice(i,1);else a.push(o);F.ops=a;recalcCont();renderForm(true);}
@@ -252,8 +259,9 @@ function veicBody(){if(!VEICD){carregaVeic();return '<div class="sk"></div>';}re
  if(!VEICD.ok)h+='<div class="warn">⚠️ '+esc(VEICD.aviso||'Lista de motoristas indisponível.')+' Preencha os números à mão.</div>';
  h+='<div class="cnt">'+Object.keys(CONT_ROT).map(k=>fld(CONT_ROT[k]+(F.contMan[k]?' ✎':''),'<input type="number" inputmode="numeric" min="0" value="'+esc(F.cont[k])+'" oninput="setCont(\''+k+'\',this.value)">')).join('')+'</div>';
  if(Object.keys(F.contMan).length)h+='<button class="add" onclick="zeraMan()">↺ Recalcular pelos veículos marcados</button>';
- if(VEICD.ok){h+='<div class="mini" style="margin:12px 0 4px;font-weight:700">VEÍCULOS ATIVOS ('+l.length+') · marque a situação de cada um</div>';
-  h+=l.length?l.map(v=>{const st=F.veic[v.id]||'';return '<div class="vc'+(st?' on':'')+'"><div class="grow"><b>'+esc(v.placa||'—')+(v.placa2?' / '+esc(v.placa2):'')+'</b> · '+esc(v.motorista)+'<div class="mini">'+esc([v.perfil,v.operacao].filter(Boolean).join(' · '))+'</div></div><select onchange="marcaV(\''+esc(v.id)+'\',this.value)"><option value="">—</option>'+VST.map(x=>'<option value="'+x[0]+'"'+(st===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></div>';}).join(''):'<div class="mini">Nenhum veículo ativo nas operações marcadas.</div>';}
+ if(VEICD.ok||extrasDe(F.de).length){h+='<div class="mini" style="margin:12px 0 4px;font-weight:700">VEÍCULOS ATIVOS ('+l.length+') · marque a situação de cada um</div>';
+  h+=l.length?l.map(v=>{const st=F.veic[v.id]||'';return '<div class="vc'+(st?' on':'')+'"><div class="grow"><b>'+esc(v.placa||'—')+(v.placa2?' / '+esc(v.placa2):'')+'</b> · '+esc(v.motorista)+'<div class="mini">'+esc([v.perfil,v.operacao].filter(Boolean).join(' · '))+(v.manual?' · <b>acrescentado por mim</b>':'')+'</div></div><select onchange="marcaV(\''+esc(v.id)+'\',this.value)"><option value="">—</option>'+VST.map(x=>'<option value="'+x[0]+'"'+(st===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></div>';}).join(''):'<div class="mini">Nenhum veículo ativo nas operações marcadas.</div>';}
+ const pd=pessoa(F.de);if(pd&&(pd.id===D.eu||D.perfil==='ADMIN'))h+='<button type="button" class="add" onclick="abrirPerfil(\''+(pd.id===D.eu?'':pd.id)+'\')">➕ Adicionar / remover motorista que não está na lista (Meu perfil)</button>';
  return h;}
 /* ---------- v14 · SAC responsável: entregas dos meus motoristas (todos os clientes) ---------- */
 const SACF={dias:7,cli:''};
@@ -289,9 +297,9 @@ function selPessoa(k,rot){const a=pessoasAtivas(),grp=ar=>a.filter(p=>p.area===a
   AREAS.map(x=>x[0]).map(ar=>grp(ar).length?'<optgroup label="'+esc(areaRot(ar))+'">'+grp(ar).map(opt).join('')+'</optgroup>':'').join('')+outras.map(opt).join('')+'</select></label>';}
 function renderForm(keep){const y=window.scrollY;montaSecs();
  $('main').innerHTML='<div class="view"><h1>'+(EDIT?'Editar passagem':'Passagem de turno')+'</h1><p class="sub">'+hoje()+' · Mandalog · <span class="setor">Ficha: '+esc(areaRot(setorF()))+'</span></p>'+
- passos('Passo a passo',['Escolha o turno (<b>Dia</b> ou <b>Noite</b>).','Escolha <b>quem passa</b> e <b>quem recebe</b> (pode marcar um 2º recebedor; os dois precisam aceitar). Não achou o nome? Cadastre em <a href="#" onclick="go(\'pessoas\');return false">Pessoas</a>.','A ficha segue o <b>setor de quem passa</b>: <b>SAC</b> vê as entregas dos seus motoristas em <b>todos os clientes</b> e dá o status; <b>Programação</b> e <b>Operação</b> veem os veículos ativos das suas operações (todas as operações) e marcam a situação de cada um (os totais se calculam sozinhos e podem ser ajustados).','Todos preenchem <b>planos impactados no CAFÉ</b>, <b>cargas canceladas e motivo</b> e <b>reentregas</b> (de qualquer cliente), <b>pendências</b> e <b>observações</b> (abra cada seção tocando no título).','Confira a prévia do WhatsApp e toque em <b>Enviar passagem</b>.'])+
+ passos('Passo a passo',['Escolha o turno (<b>Dia</b> ou <b>Noite</b>).','Escolha <b>quem passa</b> e <b>quem recebe</b> (pode marcar um 2º recebedor; os dois precisam aceitar). Não achou o nome? Cadastre em <a href="#" onclick="go(\'pessoas\');return false">Pessoas</a>.','A ficha segue o <b>setor de quem passa</b>: <b>SAC</b> vê as entregas dos seus motoristas em <b>todos os clientes</b> e dá o status; <b>Programação</b>, <b>Operação</b>, <b>Emissão</b> e <b>GR</b> veem os veículos ativos das suas operações e marcam a situação de cada um (os totais se calculam sozinhos e podem ser ajustados); <b>Contratação</b> preenche o quadro por cliente.','Para trocar a <b>sua função</b>, use <b>👤 Meu perfil</b> (topo da tela ou cartão na Home) ou o seletor <b>Minha função</b> no topo desta tela. A ficha muda na hora.','<b>SAC:</b> em <b>Meus motoristas</b> escolha motoristas da lista de ativos, tire os que não são seus ou acrescente um que não está na lista. As entregas pendentes passam a seguir a sua lista salva (sem lista salva, vale a aba SAC RESPONSAVEL).','<b>Programação, Operação, Emissão e GR:</b> em <b>Meu perfil</b> marque as <b>operações que cuida</b> e acrescente (ou remova) <b>motoristas/veículos que não estão na lista</b>; eles aparecem na lista de veículos e contam nos totais.','Todos (menos Contratação) preenchem <b>planos impactados no CAFÉ</b>, <b>pendências</b> e <b>observações</b>. <b>Cargas canceladas e motivo</b> e <b>reentregas</b> ficam nas fichas de Programação, Operação, Emissão, GR e Gestão. A ficha do <b>SAC</b> não tem esses dois nem "SAC · ocorrências por plano", porque o status das entregas já responde (abra cada seção tocando no título).','Confira a prévia do WhatsApp e toque em <b>Enviar passagem</b>.'])+
  '<div class="card"><div class="fld"><span>Turno</span><div class="tg">'+['Dia','Noite'].map(t=>'<button class="'+(F.turno===t?'on':'')+'" onclick="F.turno=\''+t+'\';renderForm(true)">'+(t==='Dia'?'☀️ ':'🌙 ')+t+'</button>').join('')+'</div></div>'+
- '<div class="g2 m1">'+selPessoa('de','Quem passa *')+selPessoa('para','Quem recebe *')+'</div>'+
+ '<div class="g2 m1">'+selPessoa('de','Quem passa *')+selPessoa('para','Quem recebe *')+'</div>'+seletorFuncao()+
  '<div class="g2 m1">'+selPessoa('para2','2º recebedor (opcional)')+'<div class="hint" style="align-self:end">👥 Com 2 recebedores, a passagem só fica <b>Aceita</b> quando os dois aceitarem.</div></div>'+
  (pessoasAtivas().length?'':'<div class="hint">Nenhuma pessoa ativa cadastrada. Toque em <a href="#" onclick="go(\'pessoas\');return false">Pessoas</a> para cadastrar.</div>')+
  '<div class="prog"><i id="pg"></i></div><div class="mini" id="pgt"></div></div>'+
@@ -302,6 +310,8 @@ function resumoSec(i){const f=F,k=SECS[i][3],c=f.cont;return ({
  PROG:()=>f.total_planos!==''?f.total_planos+' planos · '+(f.carregados||0)+' carregados':'Planos, programados, carregados',
  SAC:()=>f.sac.filter(x=>x.plano||x.placa).length+' plano(s)',
  SACST:()=>f.sac_status.length?f.sac_status.length+' status atualizado(s)':'Entregas pendentes dos seus motoristas',
+ SACMOT:()=>{const p=pessoa(F.de),m=meusMot(p);return m.sac.definido?m.sac.lista.length+' motorista(s) na sua lista salva':'Lista da aba SAC RESPONSAVEL';},
+ CONTR:()=>contrLinhas(f.contratacao).length+' cliente(s)',
  VEIC:()=>c.total!==''?c.total+' veículos · '+(c.carreg||0)+' carregados · '+(c.aguard||0)+' aguardando':'Veículos ativos das suas operações',
  CAFE:()=>f.impactados.length+' plano(s) impactado(s)',
  CANC:()=>f.cancelados.length+' carga(s) cancelada(s)',
@@ -344,9 +354,9 @@ function pendItens(c){const p=c.pendencias||{};return (p.itens||[]).concat(p.out
 function textoWA(c,b){if(c.setor){const v=x=>x===''||x==null?'':String(x),L=[];
   L.push('📋 *PASSAGEM DE TURNO — '+b.data+'* | Mandalog · Ficha '+areaRot(c.setor)+(b.turno?'\nTurno '+b.turno:'')+(b.de?'\nDe: '+b.de:'')+(b.para?' → Para: '+b.para:''));
   blocosSetor(c).forEach(x=>L.push(x));
-  L.push('*🔁 REENTREGAS*\n'+((c.reentregas||[]).length?c.reentregas.map(x=>'- Data: '+dm(x.data)+(x.cliente?'\n- Cliente: '+v(x.cliente):'')+'\n- Motorista — número do plano: '+v(x.motorista_plano)+'\n- Situação / observações: '+v(x.situacao)).join('\n\n'):'—'));
-  L.push('*PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+PENDS.map(p=>((c.pendencias||{}).itens||[]).includes(p)?'☑️ '+p:'⬜ '+p).join('\n')+((c.pendencias||{}).outra?'\n☑️ Outra: '+c.pendencias.outra:''));
-  L.push('*Observações ou orientações para o próximo turno:*\n'+(v(c.obs)||'—'));
+  if(c.setor!=='CONTRATAÇÃO'&&(c.setor!=='SAC'||(c.reentregas||[]).length))L.push('*🔁 REENTREGAS*\n'+((c.reentregas||[]).length?c.reentregas.map(x=>'- Data: '+dm(x.data)+(x.cliente?'\n- Cliente: '+v(x.cliente):'')+'\n- Motorista — número do plano: '+v(x.motorista_plano)+'\n- Situação / observações: '+v(x.situacao)).join('\n\n'):'—'));
+  if(c.setor!=='CONTRATAÇÃO')L.push('*PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+PENDS.map(p=>((c.pendencias||{}).itens||[]).includes(p)?'☑️ '+p:'⬜ '+p).join('\n')+((c.pendencias||{}).outra?'\n☑️ Outra: '+c.pendencias.outra:''));
+  if(c.setor!=='CONTRATAÇÃO')L.push('*Observações ou orientações para o próximo turno:*\n'+(v(c.obs)||'—'));
   L.push('🔗 Aceite / comentários: {{LINK}}');return L.join('\n\n');}
  const L=[],v=x=>x===''||x==null?'':String(x),it=(a,f)=>(a||[]).length?a.map(f).join('\n'):'  —';
  L.push('📋 *PASSAGEM DE TURNO — '+b.data+'* | Mandalog'+(b.turno?'\nTurno '+b.turno:'')+(b.de?'\nDe: '+b.de:'')+(b.para?' → Para: '+b.para:''));
@@ -361,7 +371,8 @@ function textoWA(c,b){if(c.setor){const v=x=>x===''||x==null?'':String(x),L=[];
 function conteudoF(){montaSecs();const c=JSON.parse(JSON.stringify(F)),ks=FICHAS[c.setor]||[];delete c.turno;delete c.de;delete c.para;delete c.para2;delete c.faturamento;c.sac=c.sac.filter(x=>Object.values(x).some(Boolean));
  delete c.veic;delete c.cont;delete c.contMan;delete c.ops;
  if(ks.indexOf('VEIC')>=0){const l=veicLista();c.veiculos={ops:opsF(),cont:Object.assign({},F.cont),manual:Object.keys(F.contMan),fonte:(VEICD&&VEICD.aba)||'',
-  lista:l.filter(v=>F.veic[v.id]).map(v=>({id:v.id,placa:v.placa,placa2:v.placa2,motorista:v.motorista,perfil:v.perfil,operacao:v.operacao,status:(VST.find(x=>x[0]===F.veic[v.id])||[0,''])[1],k:F.veic[v.id]}))};}
+  lista:l.filter(v=>F.veic[v.id]).map(v=>({id:v.id,placa:v.placa,placa2:v.placa2,motorista:v.motorista,perfil:v.perfil,operacao:v.operacao,status:(VST.find(x=>x[0]===F.veic[v.id])||[0,''])[1],k:F.veic[v.id],manual:!!v.manual}))};}
+ if(ks.indexOf('CONTR')>=0)c.contratacao=contrLinhas(c.contratacao);else delete c.contratacao;
  if(ks.indexOf('SACST')<0||!c.sac_status.length)delete c.sac_status;
  ['impactados','cancelados','reentregas'].forEach(k=>c[k]=c[k].filter(x=>Object.values(x).some(Boolean)));return c;}
 function resumoC(c){if(c.setor){const k=(c.veiculos||{}).cont||{};return 'Ficha '+areaRot(c.setor)+(c.veiculos?' · Veículos: '+(k.total||0)+' (carregados '+(k.carreg||0)+', aguardando '+(k.aguard||0)+')':'')+(c.sac_status?' · SAC status: '+c.sac_status.length:'')+(c.setor==='SAC'?' · SAC: '+(c.sac||[]).length:'')+' · Impactados CAFÉ: '+(c.impactados||[]).length+' · Cancelados: '+(c.cancelados||[]).length+' · Reentregas: '+(c.reentregas||[]).length+' · Pendências: '+pendItens(c).length;}
@@ -404,24 +415,29 @@ function renderAc(keep){const y=window.scrollY,d=AC,b=d.passagem,c=b.conteudo||{
  if(b.comentario&&b.status!=='ACEITO')h+='<div class="card" style="border-left:4px solid '+(b.status==='DEVOLVIDO PARA CORREÇÃO'?'var(--pur)':'var(--yel)')+'"><b>'+(b.status==='DEVOLVIDO PARA CORREÇÃO'?'↩ Correção pedida':'⚠️ Ressalva')+'</b><div style="margin-top:4px">'+esc(b.comentario)+'</div></div>';
  h+=passos('Passo a passo',['Confira os dados de cada seção.','Comente em qualquer seção, se precisar.',(d.minhaVez?'Marque as pendências (Ciente/Feito) e dê sua decisão no botão de baixo.':'Aguarde o aceite de '+esc(b.dois&&b.status==='PENDENTE'?(b.recebedores||[]).filter(r=>r.status==='PENDENTE').map(r=>r.nome).join(' e ')||b.paraNomes:(b.paraNomes||b.paraNome))+'.')]);
  if(d.minhaVez)h+='<div class="hint">'+(b.dois?'👥 Esta passagem tem 2 recebedores: ela só fica aceita quando os dois aceitarem. ':'')+'💡 Confira cada seção, marque as pendências como <b>Ciente</b> ou <b>Feito</b>, comente se precisar e dê sua decisão no botão abaixo.</div>';
- if(b.tema==='PASSAGEM DE TURNO'&&c.setor){
+ if(b.tema==='PASSAGEM DE TURNO'&&c.setor&&c.setor!=='CONTRATAÇÃO'){
   const sec=(t,ic,body,key)=>'<div class="card"><h2 style="margin-bottom:8px">'+ic+' '+t+'</h2>'+body+cbox(key||t)+'</div>';
   const lst=(a,f)=>(a||[]).length?a.map(f).join(''):'<div class="mini">—</div>';
   h+='<div class="mini" style="margin:-4px 0 8px"><span class="setor">Ficha: '+esc(areaRot(c.setor))+'</span></div>';
   const ve=c.veiculos;
   if(ve){const k=ve.cont||{};h+=sec('Veículos','🚛',((ve.ops||[]).length?'<div class="mini" style="margin-bottom:6px">Operações: '+esc(ve.ops.join(', '))+'</div>':'')+Object.keys(CONT_ROT).map(x=>kv(CONT_ROT[x],k[x])).join('')+
    VST.map(st=>{const l=(ve.lista||[]).filter(y=>y.k===st[0]);return l.length?'<div class="mini" style="margin:10px 0 4px;font-weight:700">'+esc(st[1].toUpperCase())+' ('+l.length+')</div>'+l.map(y=>'<div class="kv"><span>'+esc(y.placa+(y.placa2?' / '+y.placa2:''))+'</span><b>'+esc(y.motorista)+'</b></div>').join(''):'';}).join(''),'VEÍCULOS');}
-  if(c.setor==='PROGRAMAÇÃO'&&[c.data_prog,c.total_planos,c.planos_programados,c.carregados,c.pend_carreg].some(x=>x!==''&&x!=null))h+=sec('Programação','📊',kv('Data da programação',dma(c.data_prog))+kv('Total de planos',c.total_planos)+kv('Planos programados',c.planos_programados)+kv('Carregados',c.carregados)+kv('Pendentes de carregamento',c.pend_carreg),'PROGRAMAÇÃO');
+  if(SETORES_PROG.indexOf(c.setor)>=0&&[c.data_prog,c.total_planos,c.planos_programados,c.carregados,c.pend_carreg].some(x=>x!==''&&x!=null))h+=sec('Programação','📊',kv('Data da programação',dma(c.data_prog))+kv('Total de planos',c.total_planos)+kv('Planos programados',c.planos_programados)+kv('Carregados',c.carregados)+kv('Pendentes de carregamento',c.pend_carreg),'PROGRAMAÇÃO');
   if((c.sac_status||[]).length)h+=sec('SAC · status atualizados','📦',c.sac_status.map(x=>'<div class="kv"><span>'+(x.cli?esc(x.cli)+' · ':'')+'NF '+esc(x.nf)+' · '+esc(x.cliente)+'<br><span class="mini">'+esc(x.motorista)+' · '+esc(x.em)+'</span></span><b>'+esc(x.antes||'—')+' → '+esc(x.status)+'</b></div>').join(''),'SAC STATUS');
-  if(c.setor==='SAC'||(c.sac||[]).length)h+=sec('SAC · ocorrências por plano','🚚',lst(c.sac,x=>'<div class="rep" style="background:#fff"><div class="row" style="margin-bottom:6px"><b class="grow">Plano '+esc(x.plano||'—')+'</b><span class="chip c-n">'+esc([x.placa,x.motorista].filter(Boolean).join(' · '))+'</span></div>'+warnPlaca(x.placa)+
+  const sacNovo=c.setor==='SAC',temSac=(c.sac||[]).some(x=>Object.values(x).some(y=>y!==''&&y!=null)),temCan=(c.cancelados||[]).some(x=>Object.values(x).some(y=>y!==''&&y!=null)),temRee=(c.reentregas||[]).some(x=>Object.values(x).some(y=>y!==''&&y!=null));
+  if(temSac||(!sacNovo&&(c.sac||[]).length))h+=sec('SAC · ocorrências por plano','🚚',lst(c.sac,x=>'<div class="rep" style="background:#fff"><div class="row" style="margin-bottom:6px"><b class="grow">Plano '+esc(x.plano||'—')+'</b><span class="chip c-n">'+esc([x.placa,x.motorista].filter(Boolean).join(' · '))+'</span></div>'+warnPlaca(x.placa)+
    '<table class="tbl"><tr><td>Situação da carga</td><td>'+esc(x.situacao||'—')+'</td></tr><tr><td>Retornando com carga?</td><td>'+esc(x.com_carga||'—')+'</td></tr><tr><td>Retornando vazio?</td><td>'+esc(x.vazio||'—')+'</td></tr><tr><td>Senha / procedimento</td><td>'+esc(x.senha||'—')+'</td></tr><tr><td>Ocorrência / obs.</td><td>'+esc(x.ocorrencia||'—')+'</td></tr></table></div>'),'SAC');
   h+=sec('Planos impactados no CAFÉ','☕',lst(c.impactados,x=>'<div class="kv"><span>'+esc(x.plano)+'</span><b>'+esc(x.motivo)+'</b></div>'),'PLANOS IMPACTADOS NO CAFÉ');
-  h+=sec('Cargas canceladas e motivo','⛔',lst(c.cancelados,x=>'<div class="kv"><span>'+esc([x.cliente,x.plano].filter(Boolean).join(' · '))+'</span><b>'+esc(x.motivo)+'</b></div>'),'CARGAS CANCELADAS');
-  h+=sec('Reentregas','🔁',lst(c.reentregas,x=>'<div class="kv"><span>'+esc([dm(x.data),x.cliente,x.motorista_plano].filter(Boolean).join(' · '))+'</span><b>'+esc(x.situacao)+'</b></div>'),'REENTREGAS');
+  if(!sacNovo||temCan)h+=sec('Cargas canceladas e motivo','⛔',lst(c.cancelados,x=>'<div class="kv"><span>'+esc([x.cliente,x.plano].filter(Boolean).join(' · '))+'</span><b>'+esc(x.motivo)+'</b></div>'),'CARGAS CANCELADAS');
+  if(!sacNovo||temRee)h+=sec('Reentregas','🔁',lst(c.reentregas,x=>'<div class="kv"><span>'+esc([dm(x.data),x.cliente,x.motorista_plano].filter(Boolean).join(' · '))+'</span><b>'+esc(x.situacao)+'</b></div>'),'REENTREGAS');
   const it=pendItens(c);
   h+=sec('Pendências para o próximo turno','📌',it.length?it.map(p=>{const m=d.marcacoes[p]||{};return '<div class="pi"><span style="font-size:18px">'+(m.valor==='Feito'?'✅':m.valor==='Ciente'?'👁️':'⬜')+'</span><div class="grow">'+esc(p)+(m.valor?'<div class="mini">'+esc(m.valor)+' por '+esc(m.nome)+' · '+esc(m.quando)+'</div>':'')+'</div>'+
    (d.souRecebedor?'<div class="tg">'+['Ciente','Feito'].map(x=>'<button class="'+(m.valor===x?'on'+(x==='Feito'?' y':''):'')+'" onclick="marcar(this,\''+esc(p).replace(/'/g,"\\'")+'\',\''+(m.valor===x?'':x)+'\')">'+x+'</button>').join('')+'</div>':'')+'</div>';}).join(''):'<div class="mini">Nenhuma pendência.</div>','PENDÊNCIAS PARA O PRÓXIMO TURNO');
   h+=sec('Observações','📝','<div>'+(esc(c.obs)||'<span class="mini">—</span>').replace(/\n/g,'<br>')+'</div>','OBSERVAÇÕES');
+ } else if(b.tema==='PASSAGEM DE TURNO'&&c.setor==='CONTRATAÇÃO'){
+  const sec=(t,ic,body,key)=>'<div class="card"><h2 style="margin-bottom:8px">'+ic+' '+t+'</h2>'+body+cbox(key||t)+'</div>';
+  h+='<div class="mini" style="margin:-4px 0 8px"><span class="setor">Ficha: '+esc(areaRot(c.setor))+'</span></div>';
+  h+=sec('Contratação','🤝',contrTabela(c.contratacao),'CONTRATAÇÃO');
  } else if(b.tema==='PASSAGEM DE TURNO'){
   const sec=(t,ic,body,key)=>'<div class="card"><h2 style="margin-bottom:8px">'+ic+' '+t+'</h2>'+body+cbox(key||t)+'</div>';
   const lst=(a,f)=>(a||[]).length?a.map(f).join(''):'<div class="mini">—</div>';
@@ -463,7 +479,7 @@ async function pessoasTela(){$('main').innerHTML='<div class="sk"></div><div cla
  try{const r=await api('apiPessoas');D.pessoas=r.pessoas;PE=r;if(r.operacoes)D.operacoes=r.operacoes;}catch(e){fail(e);return;}renderPessoas();}
 function renderPessoas(){const ps=D.pessoas.filter(p=>PF==='TODOS'||(PF==='ATIVOS'?p.ativo:!p.ativo));
  $('main').innerHTML='<div class="view"><h1>Pessoas</h1><p class="sub">Quem pode aparecer como “quem passa” e “quem recebe”.</p>'+
- passos('Passo a passo',['Toque em <b>+ Nova pessoa</b> e informe nome, <b>e-mail</b> (obrigatório e único; é com ele que a pessoa entra) e área (Operação, SAC, Gestão ou Programação). A área define a ficha da passagem.','<b>Programação e Operação:</b> marque as <b>operações que a pessoa cuida</b>; os veículos ativos dessas operações aparecem na ficha dela.','<b>SAC:</b> os motoristas de cada um vêm da aba <b>SAC RESPONSAVEL</b> (o 1º nome da pessoa precisa ser o do cabeçalho).','Qualquer pessoa ativa pode ser escolhida em <b>Quem recebe</b>; só ela (entrando com e-mail e PIN) aceita a passagem.','O PIN inicial de todos é <b>0000</b>; no primeiro acesso cada um cria o seu. Esqueceu? A gestão toca na pessoa e usa <b>Resetar PIN</b>.','Toque numa pessoa para editar ou <b>desativar</b> (ela some das listas, mas o histórico continua).'])+
+ passos('Passo a passo',['Toque em <b>+ Nova pessoa</b> e informe nome, <b>e-mail</b> (obrigatório e único; é com ele que a pessoa entra) e área (Operação, SAC, Gestão, Programação, Emissão, GR ou Contratação). A área define a ficha da passagem. Cada pessoa também pode trocar a própria função em <b>👤 Meu perfil</b>; a gestão continua podendo editar qualquer pessoa aqui.','<b>Programação, Operação, Emissão e GR:</b> marque as <b>operações que a pessoa cuida</b>; os veículos ativos dessas operações aparecem na ficha dela. A própria pessoa também pode fazer isso em <b>Meu perfil</b>, e acrescentar motoristas/veículos que não estão na lista.','<b>SAC:</b> os motoristas de cada um vêm da aba <b>SAC RESPONSAVEL</b> (o 1º nome da pessoa precisa ser o do cabeçalho), a não ser que o SAC tenha salvo a própria lista em <b>Meu perfil → Meus motoristas</b> (aí vale a lista salva).','Qualquer pessoa ativa pode ser escolhida em <b>Quem recebe</b>; só ela (entrando com e-mail e PIN) aceita a passagem.','O PIN inicial de todos é <b>0000</b>; no primeiro acesso cada um cria o seu. Esqueceu? A gestão toca na pessoa e usa <b>Resetar PIN</b>.','Toque numa pessoa para editar ou <b>desativar</b> (ela some das listas, mas o histórico continua).'])+
  '<div class="fl tg">'+[['ATIVOS','Ativos'],['INATIVOS','Inativos'],['TODOS','Todos']].map(x=>'<button class="'+(PF===x[0]?'on':'')+'" onclick="PF=\''+x[0]+'\';renderPessoas()">'+x[1]+'</button>').join('')+'</div>'+
  (ps.length?ps.map(p=>'<div class="it" onclick="editPessoa(\''+p.id+'\')">'+avatar(p.nome,p.email||p.nome)+'<div class="grow"><div class="t">'+esc(p.nome)+'</div><div class="m">'+esc(areaRot(p.area))+' · '+(p.email?esc(p.email):'sem e-mail')+' · '+(p.pinDefinido?'PIN pessoal':'PIN inicial')+((p.operacoes||[]).length?' · 🚚 '+esc(p.operacoes.join(', ')):((p.area==='PROGRAMAÇÃO'||p.area==='OPERAÇÃO')?' · <b style="color:var(--red)">sem operações</b>':''))+'</div></div>'+(p.ativo?'<span class="chip c-ok">Ativo</span>':'<span class="chip c-n">Inativo</span>')+'</div>').join(''):'<div class="card empty"><div class="e">👥</div>Ninguém aqui.</div>')+'</div>';
  $('bar').style.display='';$('barIn').innerHTML='<button class="btn b-or" style="flex:1" onclick="editPessoa()">+ Nova pessoa</button>';}
@@ -512,14 +528,15 @@ async function iniciar(){semTopo();$('main').innerHTML='<div class="sk"></div><d
 /* ---------- WhatsApp ---------- */
 /* v14: blocos das fichas por setor (texto do WhatsApp) */
 function blocosSetor(c){const v=x=>x==null?'':String(x).trim(),B=[],ve=c.veiculos;
+ if(c.setor==='CONTRATAÇÃO'){B.push('*🤝 CONTRATAÇÃO*\n'+(contrLinhas(c.contratacao).length?contrLinhas(c.contratacao).map(x=>{const g=gapC(x);return '• *'+v(x.cliente||'—')+'*\n'+CFR.map(f=>'   – '+f[1]+': '+(v(x[f[0]])||'0')).join('\n')+(g==null?'':'\n   – Diferença (desejado − atual): '+g)+(x.obs?'\n   – Obs.: '+v(x.obs):'');}).join('\n'):'—'));return B;}
  if(ve){const k=ve.cont||{};B.push('*🚛 VEÍCULOS*'+((ve.ops||[]).length?' ('+ve.ops.join(', ')+')':'')+'\n'+Object.keys(CONT_ROT).map(x=>'• '+CONT_ROT[x]+': '+(v(k[x])||'0')).join('\n')+
   (VST.map(s=>{const l=(ve.lista||[]).filter(y=>y.k===s[0]);return l.length?'\n_'+s[1]+'_\n'+l.map(y=>'   – '+[y.placa+(y.placa2?'/'+y.placa2:''),y.motorista].filter(Boolean).join(' · ')).join('\n'):'';}).join('')));}
- if(c.setor==='PROGRAMAÇÃO'&&[c.data_prog,c.total_planos,c.planos_programados,c.carregados,c.pend_carreg].some(x=>v(x)))B.push('*📊 PROGRAMAÇÃO*\n'+[['Data da programação',dma(c.data_prog)],['Total de planos',c.total_planos],['Planos programados',c.planos_programados],['Carregados',c.carregados],['Pendentes de carregamento',c.pend_carreg]].filter(x=>v(x[1])).map(x=>'• '+x[0]+': '+v(x[1])).join('\n'));
+ if(SETORES_PROG.indexOf(c.setor)>=0&&[c.data_prog,c.total_planos,c.planos_programados,c.carregados,c.pend_carreg].some(x=>v(x)))B.push('*📊 PROGRAMAÇÃO*\n'+[['Data da programação',dma(c.data_prog)],['Total de planos',c.total_planos],['Planos programados',c.planos_programados],['Carregados',c.carregados],['Pendentes de carregamento',c.pend_carreg]].filter(x=>v(x[1])).map(x=>'• '+x[0]+': '+v(x[1])).join('\n'));
  if((c.sac_status||[]).length)B.push('*📦 SAC · STATUS ATUALIZADOS*\n'+c.sac_status.map(x=>'• '+(x.cli?v(x.cli)+' · ':'')+'NF '+v(x.nf)+' · '+v(x.cliente)+' · '+v(x.motorista)+'\n   '+(v(x.antes)||'—')+' → *'+v(x.status)+'*').join('\n'));
  const sac=(c.sac||[]).filter(x=>Object.values(x).some(y=>v(y)));
  if(sac.length)B.push('*🚚 SAC · OCORRÊNCIAS*\n'+sac.map((x,i)=>['_Plano '+(i+1)+'_',x.plano?'• Número do plano: '+v(x.plano):'',[x.motorista,x.placa].some(Boolean)?'• Motorista / placa: '+[x.motorista,x.placa].filter(Boolean).join(' / '):'',x.situacao?'• Situação da carga: '+v(x.situacao):'',x.com_carga?'• Retornando com carga? '+v(x.com_carga):'',x.vazio?'• Retornando vazio? '+v(x.vazio):'',x.senha?'• Senha / procedimento: '+v(x.senha):'',x.ocorrencia?'• Ocorrência: '+v(x.ocorrencia):''].filter(Boolean).join('\n')).join('\n\n'));
  const imp=(c.impactados||[]).filter(x=>x.plano||x.motivo);B.push('*☕ PLANOS IMPACTADOS NO CAFÉ*\n'+(imp.length?imp.map(x=>'• '+v(x.plano)+(x.motivo?' – '+v(x.motivo):'')).join('\n'):'—'));
- const can=(c.cancelados||[]).filter(x=>x.plano||x.motivo||x.cliente);B.push('*⛔ CARGAS CANCELADAS E MOTIVO*\n'+(can.length?can.map(x=>'• '+[v(x.cliente),v(x.plano)].filter(Boolean).join(' · ')+(x.motivo?' – '+v(x.motivo):'')).join('\n'):'—'));
+ const can=(c.cancelados||[]).filter(x=>x.plano||x.motivo||x.cliente);if(c.setor!=='SAC'||can.length)B.push('*⛔ CARGAS CANCELADAS E MOTIVO*\n'+(can.length?can.map(x=>'• '+[v(x.cliente),v(x.plano)].filter(Boolean).join(' · ')+(x.motivo?' – '+v(x.motivo):'')).join('\n'):'—'));
  return B;}
 function waMsg(b,link){if((b.conteudo||{}).setor)return waMsgSetor(b,link);const c=b.conteudo||{},v=x=>x==null?'':String(x).trim(),L=[],kv=(k,x)=>v(x)?'• '+k+': '+v(x):'',blk=(t,ls)=>{ls=ls.filter(Boolean);if(ls.length)L.push('*'+t+'*\n'+ls.join('\n'));};
  L.push('📋 *PASSAGEM DE TURNO* · Mandalog\n'+esc0(b.envio)+(b.turno?' · Turno '+b.turno:'')+'\n*De:* '+v(b.deNome)+'  →  *Para:* '+v(b.paraNomes||b.paraNome));
@@ -530,7 +547,7 @@ function waMsg(b,link){if((b.conteudo||{}).setor)return waMsgSetor(b,link);const
  if(sac.length)L.push('*🚚 SAC*\n'+sac.map((x,i)=>['_Plano '+(i+1)+'_',kv('Número do plano',x.plano),kv('Motorista / placa',[x.motorista,x.placa].filter(Boolean).join(' / ')),kv('Situação da carga',x.situacao),kv('Retornando com carga?',x.com_carga),kv('Retornando vazio?',x.vazio),kv('Senha / procedimento',x.senha),kv('Ocorrência',x.ocorrencia)].filter(Boolean).join('\n')).join('\n\n'));
  const ree=(c.reentregas||[]).filter(x=>Object.values(x).some(y=>v(y)));
  if(ree.length)L.push('*🔁 REENTREGAS*\n'+ree.map(x=>['• '+[dm(x.data),v(x.cliente),v(x.motorista_plano)].filter(Boolean).join(' — '),x.situacao?'   '+v(x.situacao):''].filter(Boolean).join('\n')).join('\n'));
- const pi=pendItens(c);if(pi.length)L.push('*📌 PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+pi.map(p=>'☐ '+p).join('\n'));
+ const pi=pendItens(c);if(c.setor!=='CONTRATAÇÃO')if(pi.length)L.push('*📌 PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+pi.map(p=>'☐ '+p).join('\n'));
  if(v(c.obs))L.push('*📝 OBSERVAÇÕES*\n'+v(c.obs));
  const st=b.status||'PENDENTE';L.push('*Status:* '+(st==='PENDENTE'?(b.dois?'⏳ '+v(b.aguardando):'⏳ Aguardando aceite de '+v(b.paraNome)):st==='ACEITO'?'✅ Aceito':st==='ACEITO COM RESSALVA'?'⚠️ Aceito com ressalva':'↩️ Devolvido para correção')+(b.aceite&&st!=='PENDENTE'?' em '+b.aceite:'')+(v(b.comentario)?'\n*Comentário:* '+v(b.comentario):'')+(b.dois?'\n'+(b.recebedores||[]).map(r=>'• '+v(r.nome)+': '+(r.status==='PENDENTE'?'aguardando':r.status.toLowerCase())+(r.aceite&&r.status!=='PENDENTE'?' em '+r.aceite:'')).join('\n'):''));
  if(link)L.push('🔗 '+link);return L.join('\n\n');}
@@ -538,9 +555,9 @@ function waMsgSetor(b,link){const c=b.conteudo||{},v=x=>x==null?'':String(x).tri
  L.push('📋 *PASSAGEM DE TURNO* · Mandalog · Ficha '+areaRot(c.setor)+'\n'+esc0(b.envio)+(b.turno?' · Turno '+b.turno:'')+'\n*De:* '+v(b.deNome)+'  →  *Para:* '+v(b.paraNomes||b.paraNome));
  blocosSetor(c).forEach(x=>L.push(x));
  const ree=(c.reentregas||[]).filter(x=>Object.values(x).some(y=>v(y)));
- if(ree.length)L.push('*🔁 REENTREGAS*\n'+ree.map(x=>['• '+[dm(x.data),v(x.cliente),v(x.motorista_plano)].filter(Boolean).join(' — '),x.situacao?'   '+v(x.situacao):''].filter(Boolean).join('\n')).join('\n'));
- const pi=pendItens(c);if(pi.length)L.push('*📌 PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+pi.map(p=>'☐ '+p).join('\n'));
- if(v(c.obs))L.push('*📝 OBSERVAÇÕES*\n'+v(c.obs));
+ if(c.setor!=='CONTRATAÇÃO')if(ree.length)L.push('*🔁 REENTREGAS*\n'+ree.map(x=>['• '+[dm(x.data),v(x.cliente),v(x.motorista_plano)].filter(Boolean).join(' — '),x.situacao?'   '+v(x.situacao):''].filter(Boolean).join('\n')).join('\n'));
+ const pi=pendItens(c);if(c.setor!=='CONTRATAÇÃO')if(pi.length)L.push('*📌 PENDÊNCIAS PARA O PRÓXIMO TURNO*\n'+pi.map(p=>'☐ '+p).join('\n'));
+ if(c.setor!=='CONTRATAÇÃO')if(v(c.obs))L.push('*📝 OBSERVAÇÕES*\n'+v(c.obs));
  const st=b.status||'PENDENTE';L.push('*Status:* '+(st==='PENDENTE'?(b.dois?'⏳ '+v(b.aguardando):'⏳ Aguardando aceite de '+v(b.paraNome)):st==='ACEITO'?'✅ Aceito':st==='ACEITO COM RESSALVA'?'⚠️ Aceito com ressalva':'↩️ Devolvido para correção')+(b.aceite&&st!=='PENDENTE'?' em '+b.aceite:'')+(v(b.comentario)?'\n*Comentário:* '+v(b.comentario):'')+(b.dois?'\n'+(b.recebedores||[]).map(r=>'• '+v(r.nome)+': '+(r.status==='PENDENTE'?'aguardando':r.status.toLowerCase())+(r.aceite&&r.status!=='PENDENTE'?' em '+r.aceite:'')).join('\n'):''));
  if(link)L.push('🔗 '+link);return L.join('\n\n');}
 const esc0=x=>String(x==null?'':x);
@@ -554,6 +571,114 @@ async function copiarWA(t){t=t||WA_TXT;if(!t){toast('Preparando a mensagem… te
 function abrirWA(t){if(!(t||WA_TXT)){toast('Preparando a mensagem… tente de novo em 1 segundo');return;}const u='https://wa.me/?text='+encodeURIComponent(t||WA_TXT);const w=window.open(u,'_blank');if(!w){try{window.open(u,'_top');}catch(e){location.href=u;}}}
 function waBotoes(){return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn b-or" style="flex:2;min-width:200px" onclick="copiarWA()">📋 Copiar mensagem p/ WhatsApp</button><button class="btn" style="flex:1;min-width:140px;background:#25D366;color:#fff" onclick="abrirWA()">🟢 Abrir no WhatsApp</button></div>';}
 function sheet(h){$('sheetPn').innerHTML=h;$('sheet').classList.add('on');}function fecharSheet(){$('sheet').classList.remove('on');}
+
+/* ================= v14b · MEU PERFIL / MEUS MOTORISTAS / CONTRATAÇÃO ================= */
+const FICHA_VEIC=a=>SETORES_VEIC.indexOf(a)>=0;
+const meusMot=p=>((p&&p.motoristas)||{sac:{definido:false,lista:[]},extras:[]});
+const chaveMot=x=>normSac_(x.n)+'|'+(x.p||'');
+const normSac_=v=>String(v||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+let MP=null,MPID='',MPQ='';
+async function abrirPerfil(id){MPID=id||'';MPQ='';sheet('<div class="sk"></div><div class="sk"></div>');
+ try{MP=await api('apiMeuPerfil',{id:MPID});}catch(e){fecharSheet();fail(e);return;}renderPerfil();}
+function perfilBtn(){return '<button type="button" class="btn b-gh sm" onclick="abrirPerfil()">👤 Meu perfil</button>';}
+function perfilCard(){const p=pessoa(D.eu);if(!p)return '';const m=meusMot(p),a=p.area;
+ return '<div class="card" id="meuPerfil" style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div class="grow"><div class="mini">👤 Meu perfil · minha função</div><b>'+esc(areaRot(a))+'</b>'+
+  (a==='SAC'?'<div class="mini">'+(m.sac.definido?'Meus motoristas: '+m.sac.lista.length+' (lista salva por você)':'Motoristas: da aba SAC RESPONSAVEL')+'</div>':
+   FICHA_VEIC(a)?'<div class="mini">Operações: '+esc((p.operacoes||[]).join(', ')||'nenhuma')+(m.extras.length?' · '+m.extras.length+' motorista(s) acrescentado(s)':'')+'</div>':'')+
+  '</div><button type="button" class="btn b-or sm" onclick="abrirPerfil()">Alterar</button></div>';}
+function mpArea(){return (MP&&MP.pessoa.area)||'';}
+function mpSacLista(){const m=meusMot(MP.pessoa);return m.sac.definido?m.sac.lista.slice():(MP.sacPlanilha||[]).map(n=>({n:n,p:'',p2:'',pf:'',op:'',m:false}));}
+function renderPerfil(){const p=MP.pessoa,a=p.area,m=meusMot(p);let h='<h2 style="margin-bottom:4px">👤 '+(MP.souEu?'Meu perfil':'Perfil de '+esc(p.nome))+'</h2><div class="mini" style="margin-bottom:12px">'+esc(p.nome)+(p.email?' · '+esc(p.email):'')+'</div>';
+ h+='<div class="fld"><span>Minha função / setor (define a ficha da sua passagem)</span><div id="mpAreas">'+AREAS.map(x=>'<span class="opc'+(a===x[0]?' on':'')+'" data-a="'+esc(x[0])+'" onclick="mpTrocarArea(this.dataset.a)">'+esc(x[1])+'</span>').join('')+'</div></div>';
+ if(FICHA_VEIC(a)){const opsP=p.operacoes||[],opsT=(MP.operacoes||[]).concat(opsP.filter(x=>(MP.operacoes||[]).indexOf(x)<0));
+  h+='<div class="fld"><span>🚚 Operações que cuido (veículos ativos dessas operações aparecem na ficha)</span><div>'+opsT.map(o=>'<span class="opc'+(opsP.indexOf(o)>=0?' on':'')+'" data-o="'+esc(o)+'" onclick="mpTgOp(this.dataset.o)">'+esc(o)+'</span>').join('')+'</div></div>';
+  h+='<div class="fld"><span>➕ Motoristas / veículos acrescentados por mim (não estão no Gerenciamento de risco)</span>'+
+   (m.extras.length?m.extras.map((x,i)=>'<div class="vc"><div class="grow"><b>'+esc(x.p||'—')+(x.p2?' / '+esc(x.p2):'')+'</b> · '+esc(x.n)+'<div class="mini">'+esc([x.pf,x.op].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn b-gh sm" data-i="'+i+'" onclick="mpRmExtra(+this.dataset.i)">✕ Remover</button></div>').join(''):'<div class="mini">Nenhum ainda.</div>')+
+   '<div class="rep" style="margin-top:8px"><div class="g2 m1">'+fld('Nome do motorista *','<input id="mxN" placeholder="Nome do motorista">')+fld('Placa','<input id="mxP" placeholder="ABC1D23" style="text-transform:uppercase">')+'</div>'+
+   '<div class="g2 m1">'+fld('Placa 2 (opcional)','<input id="mxP2" style="text-transform:uppercase">')+fld('Perfil do veículo (opcional)','<input id="mxPf" placeholder="Ex.: VUC, TRUCK, CARRETA">')+'</div>'+
+   fld('Operação (opcional)','<select id="mxOp"><option value="">—</option>'+opsT.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select>')+
+   '<button type="button" class="add" onclick="mpAddExtra()">+ Adicionar motorista/veículo</button></div></div>';}
+ if(a==='SAC'){const l=mpSacLista(),def=m.sac.definido;
+  h+='<div class="fld"><span>👤 Meus motoristas (SAC) · '+(def?'lista salva por você':'usando a aba SAC RESPONSAVEL')+'</span>';
+  h+=l.length?l.map((x,i)=>'<div class="vc on"><div class="grow"><b>'+esc(x.n)+'</b>'+(x.p?' · '+esc(x.p):'')+(x.m?' <span class="chip c-n">acrescentado</span>':'')+'<div class="mini">'+esc([x.pf,x.op].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn b-gh sm" data-i="'+i+'" onclick="mpSacRm(+this.dataset.i)">✕ Tirar</button></div>').join(''):'<div class="mini">Nenhum motorista na sua lista.</div>';
+  const q=normSac_(MPQ),ja={};l.forEach(x=>ja[normSac_(x.n)]=1);
+  const disp=(MP.ativos||[]).filter(x=>!ja[normSac_(x.n)]&&(!q||normSac_(x.n+' '+x.p+' '+x.op).indexOf(q)>=0));
+  h+='<div class="mini" style="margin:10px 0 4px;font-weight:700">MOTORISTAS ATIVOS (Gerenciamento de risco) · toque para incluir</div>'+
+   '<input id="mpQ" placeholder="🔎 Buscar motorista, placa ou operação" value="'+esc(MPQ)+'" oninput="mpBusca(this.value)" style="margin-bottom:6px">'+
+   (MP.ativosOk?'':'<div class="warn">⚠️ '+esc(MP.avisoAtivos||'Lista de motoristas ativos indisponível.')+'</div>')+
+   '<div id="mpDisp" style="max-height:220px;overflow:auto">'+(disp.length?disp.slice(0,80).map(x=>'<div class="vc"><div class="grow"><b>'+esc(x.n)+'</b>'+(x.p?' · '+esc(x.p):'')+'<div class="mini">'+esc([x.pf,x.op].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn b-or sm" data-k="'+esc(chaveMot(x))+'" onclick="mpSacAdd(this.dataset.k)">+ Incluir</button></div>').join(''):'<div class="mini">Nenhum motorista ativo para incluir.</div>')+'</div>';
+  h+='<div class="rep" style="margin-top:8px"><div class="mini" style="font-weight:700">➕ Acrescentar motorista que não está na lista</div><div class="g2 m1">'+fld('Nome do motorista *','<input id="msN" placeholder="Nome do motorista">')+fld('Placa (opcional)','<input id="msP" style="text-transform:uppercase">')+'</div>'+
+   fld('Operação (opcional)','<input id="msOp">')+'<button type="button" class="add" onclick="mpSacManual()">+ Acrescentar motorista</button></div>';
+  if(def)h+='<button type="button" class="btn b-gh sm" style="margin-top:8px" onclick="mpSacVoltar()">↩ Voltar a usar a lista da aba SAC RESPONSAVEL</button>';
+  h+='</div>';}
+ h+='<div class="hint">Tudo aqui fica salvo no seu cadastro em <b>Pessoas</b> (dentro do app). Nada é alterado nas planilhas de origem.</div>'+
+  '<button type="button" class="btn b-gh" style="width:100%;margin-top:10px" onclick="fecharSheet()">Fechar</button>';
+ const y=$('sheetPn').scrollTop;sheet(h);$('sheetPn').scrollTop=y;}
+async function mpSalvar(p,msg){const y=$('sheetPn').scrollTop;ov('Salvando…');
+ try{const r=await api('apiMeuPerfilSalvar',Object.assign({id:MPID},p));MP=r;const i=(D.pessoas||[]).findIndex(x=>x.id===r.pessoa.id);if(i>=0)D.pessoas[i]=r.pessoa;
+  try{await carregar();}catch(e){}
+  SACD=null;VEICD=null;ovOff();renderPerfil();$('sheetPn').scrollTop=y;if(msg)toast(msg);
+  if(VIEW==='home')home();else if(VIEW==='nova'&&!EDIT){F.ops=null;renderForm(true);}}
+ catch(e){ovOff();fail(e);}}
+function mpTrocarArea(a){if(a===mpArea())return;mpSalvar({area:a},'✅ Função alterada para '+areaRot(a));}
+function mpTgOp(o){const a=(MP.pessoa.operacoes||[]).slice(),i=a.indexOf(o);if(i>=0)a.splice(i,1);else a.push(o);mpSalvar({operacoes:a});}
+function mpAddExtra(){const n=$('mxN').value.trim(),p=$('mxP').value.trim().toUpperCase();if(n.length<2&&!p){toast('Informe o nome do motorista ou a placa',true);return;}
+ const ex=meusMot(MP.pessoa).extras.concat([{n:n,p:p,p2:$('mxP2').value.trim().toUpperCase(),pf:$('mxPf').value.trim(),op:$('mxOp').value,m:true}]);mpSalvar({extras:ex},'✅ Motorista acrescentado');}
+function mpRmExtra(i){const ex=meusMot(MP.pessoa).extras.slice();ex.splice(i,1);mpSalvar({extras:ex},'Motorista removido');}
+function mpSacAdd(k){const x=(MP.ativos||[]).find(y=>chaveMot(y)===k);if(!x)return;const l=mpSacLista();if(l.some(y=>normSac_(y.n)===normSac_(x.n)))return;
+ l.push({n:x.n,p:x.p,p2:x.p2,pf:x.pf,op:x.op,m:false});mpSalvar({sac:{definido:true,lista:l}},'✅ '+x.n+' incluído');}
+function mpSacRm(i){const l=mpSacLista();l.splice(i,1);mpSalvar({sac:{definido:true,lista:l}},'Motorista tirado da sua lista');}
+function mpSacManual(){const n=$('msN').value.trim();if(n.length<2){toast('Informe o nome do motorista',true);return;}
+ const l=mpSacLista();if(l.some(y=>normSac_(y.n)===normSac_(n))){toast('Esse motorista já está na sua lista',true);return;}
+ l.push({n:n,p:$('msP').value.trim().toUpperCase(),p2:'',pf:'',op:$('msOp').value.trim().toUpperCase(),m:true});mpSalvar({sac:{definido:true,lista:l}},'✅ '+n+' acrescentado');}
+function mpSacVoltar(){if(!confirm('Voltar a usar a lista de motoristas da aba SAC RESPONSAVEL? A sua lista salva será descartada.'))return;mpSalvar({sac:{definido:false,lista:[]}},'Usando a lista da SAC RESPONSAVEL');}
+function mpBusca(v){MPQ=v;const q=normSac_(v),l=mpSacLista(),ja={};l.forEach(x=>ja[normSac_(x.n)]=1);
+ const disp=(MP.ativos||[]).filter(x=>!ja[normSac_(x.n)]&&(!q||normSac_(x.n+' '+x.p+' '+x.op).indexOf(q)>=0));
+ $('mpDisp').innerHTML=disp.length?disp.slice(0,80).map(x=>'<div class="vc"><div class="grow"><b>'+esc(x.n)+'</b>'+(x.p?' · '+esc(x.p):'')+'<div class="mini">'+esc([x.pf,x.op].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn b-or sm" data-k="'+esc(chaveMot(x))+'" onclick="mpSacAdd(this.dataset.k)">+ Incluir</button></div>').join(''):'<div class="mini">Nenhum motorista ativo para incluir.</div>';}
+/* seção "MEUS MOTORISTAS" da ficha SAC */
+function sacMotBody(){const p=pessoa(F.de),meu=p&&p.id===D.eu,m=meusMot(p);
+ let h='<div class="hint">👤 Motoristas que este SAC acompanha. '+(m.sac.definido?'Lista <b>salva no app</b> por este SAC.':'Vem da aba <b>SAC RESPONSAVEL</b>. Ao escolher ou acrescentar motoristas aqui, passa a valer a sua lista salva no app.')+'</div>';
+ if(m.sac.definido)h+='<div class="mini" style="margin-bottom:6px"><b>'+m.sac.lista.length+'</b> motorista(s): '+esc(m.sac.lista.map(x=>x.n).join(', ')||'—')+'</div>';
+ h+='<button type="button" class="btn b-or sm" onclick="abrirPerfil(\''+(meu?'':(p?p.id:''))+'\')">'+(meu?'👤 Gerenciar meus motoristas':'👤 Ver / gerenciar motoristas de '+esc((p||{}).nome||''))+'</button>';
+ if(!meu&&!(D.perfil==='ADMIN'))h='<div class="hint">👤 Os motoristas desta ficha são os do SAC escolhido em "Quem passa".</div>';
+ return h;}
+/* veículos acrescentados à mão (Programação / Operação / Emissão / GR) */
+function extrasDe(id){const p=pessoa(id);return meusMot(p).extras.map((x,i)=>({id:'X:'+normSac_(x.n)+'|'+(x.p||'')+'|'+i,placa:x.p,placa2:x.p2,motorista:x.n,perfil:x.pf,operacao:x.op||'',manual:true}));}
+/* ---------- CONTRATAÇÃO ---------- */
+const CFR=[['atual','Quadro atual'],['desejado','Quadro desejado'],['negociacao','Em negociação'],['fech_terc','Fechados hoje – terceiros'],['fech_agr_hoje','Fechados – começam hoje – agregados'],['fech_agr_7d','Fechados – começam nos próximos 7 dias – agregados']];
+const gapC=x=>{const d=x.desejado,a=x.atual;if(d===''||d==null||a===''||a==null)return null;return Number(d)-Number(a);};
+const gapTxt=g=>g==null?'':g>0?'faltam <b>'+g+'</b>':g<0?'<b>'+(-g)+'</b> acima do desejado':'quadro completo';
+function clientesContr(){return ['Todos'].concat(((D.operacoes||[]).concat((VEICD&&VEICD.operacoes)||[])).filter((x,i,a)=>x&&x!=='Todos'&&a.indexOf(x)===i).sort());}
+function contratBody(){if(!F.contratacao||!F.contratacao.length)F.contratacao=[{cliente:''}];const cs=clientesContr();
+ let h='<div class="hint">🤝 Um bloco por cliente (ou um bloco <b>Todos</b>). Toque em <b>+ Adicionar cliente</b> para incluir outro.</div>';
+ h+=F.contratacao.map((x,j)=>{const g=gapC(x),ops=cs.concat(x.cliente&&cs.indexOf(x.cliente)<0?[x.cliente]:[]);
+  return '<div class="rep"><div class="lb">Cliente '+(j+1)+'</div>'+(F.contratacao.length>1?'<button class="x" onclick="rmContr('+j+')">✕</button>':'')+
+   fld('Cliente','<select onchange="setContr('+j+',\'cliente\',this.value)"><option value="">Escolha…</option>'+ops.map(o=>'<option value="'+esc(o)+'"'+(x.cliente===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>')+
+   '<div class="g2">'+CFR.map(f=>fld(f[1],'<input type="number" inputmode="numeric" min="0" value="'+esc(x[f[0]]==null?'':x[f[0]])+'" oninput="setContr('+j+',\''+f[0]+'\',this.value)">')).join('')+'</div>'+
+   '<div class="hint gapC" id="gap_'+j+'">'+(g==null?'Informe o quadro atual e o desejado para ver a diferença.':'Diferença (desejado − atual): '+gapTxt(g))+'</div>'+
+   fld('Observação','<textarea oninput="setContr('+j+',\'obs\',this.value)">'+esc(x.obs||'')+'</textarea>')+'</div>';}).join('');
+ h+='<button class="add" onclick="addContr()">+ Adicionar cliente</button>';
+ if(F.contratacao.length>1)h+='<div class="card" style="margin-top:10px" id="contrTot">'+contrTotHtml()+'</div>';
+ return h;}
+function contrTotHtml(){const t={};CFR.forEach(f=>t[f[0]]=0);(F.contratacao||[]).forEach(x=>CFR.forEach(f=>{t[f[0]]+=Number(x[f[0]])||0;}));
+ const g=(F.contratacao||[]).some(x=>gapC(x)!=null)?t.desejado-t.atual:null;
+ return '<b>Resumo de todos os clientes</b>'+CFR.map(f=>'<div class="kv"><span>'+f[1]+'</span><b>'+t[f[0]]+'</b></div>').join('')+(g==null?'':'<div class="kv"><span>Diferença (desejado − atual)</span><b>'+gapTxt(g)+'</b></div>');}
+function setContr(j,k,v){const x=F.contratacao[j];x[k]=k==='cliente'||k==='obs'?v:(v===''?'':Number(v));
+ const g=gapC(x),e=$('gap_'+j);if(e)e.innerHTML=g==null?'Informe o quadro atual e o desejado para ver a diferença.':'Diferença (desejado − atual): '+gapTxt(g);
+ const t=$('contrTot');if(t)t.innerHTML=contrTotHtml();atualizaProg();}
+function addContr(){F.contratacao.push({cliente:''});renderForm(true);}
+function rmContr(j){F.contratacao.splice(j,1);renderForm(true);}
+const contrPreench=x=>!!(x.cliente||CFR.some(f=>x[f[0]]!==''&&x[f[0]]!=null)||x.obs);
+function contrLinhas(a){return (a||[]).filter(contrPreench);}
+function contrTabela(a){const l=contrLinhas(a);if(!l.length)return '<div class="mini">—</div>';
+ return '<div style="overflow:auto"><table class="tbl"><tr><th>Cliente</th>'+CFR.map(f=>'<th>'+f[1]+'</th>').join('')+'<th>Diferença</th><th>Obs.</th></tr>'+l.map(x=>{const g=gapC(x);return '<tr><td><b>'+esc(x.cliente||'—')+'</b></td>'+CFR.map(f=>'<td>'+esc(x[f[0]]==null||x[f[0]]===''?'—':x[f[0]])+'</td>').join('')+'<td>'+(g==null?'—':g)+'</td><td>'+esc(x.obs||'')+'</td></tr>';}).join('')+'</table></div>';}
+
+/* seletor "Minha função" no topo da Nova passagem (só quando "Quem passa" sou eu) */
+function seletorFuncao(){const p=pessoa(F.de);if(EDIT||!p||p.id!==D.eu)return '';
+ return '<div class="fld" id="selFuncao" style="margin-top:4px"><span>👤 Minha função (troca a sua ficha e fica salva em Pessoas)</span><div>'+AREAS.map(x=>'<span class="opc'+(p.area===x[0]?' on':'')+'" data-a="'+esc(x[0])+'" onclick="trocarMinhaFuncao(this.dataset.a)">'+esc(x[1])+'</span>').join('')+'</div></div>';}
+async function trocarMinhaFuncao(a){const p=pessoa(D.eu);if(!p||p.area===a)return;ov('Salvando…');
+ try{const r=await api('apiMeuPerfilSalvar',{area:a});const i=(D.pessoas||[]).findIndex(x=>x.id===r.pessoa.id);if(i>=0)D.pessoas[i]=r.pessoa;F.ops=null;ABERTA=0;SACD=null;ovOff();renderForm(true);toast('✅ Função alterada para '+areaRot(a));}
+ catch(e){ovOff();fail(e);}}
 
 iniciar();
 </script>

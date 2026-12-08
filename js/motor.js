@@ -274,8 +274,8 @@ function bastaoLerTodos_() {
   if (n < 1) return [];
   return sh.getRange(2, 1, n, CAB_BASTAO.length).getValues().map((r, i) => {
     let conteudo = {}; try { conteudo = JSON.parse(r[8] || '{}'); } catch (e) {}
-    return { linha: i + 2, id: norm_(r[0]), envio: fmtDH_(r[1]), envioNum: (Object.prototype.toString.call(r[1]) === '[object Date]') ? r[1].getTime() : 0,
-      dataIso: (Object.prototype.toString.call(r[1]) === '[object Date]') ? Utilities.formatDate(r[1], 'America/Sao_Paulo', 'yyyy-MM-dd') : '',
+    return { linha: i + 2, id: norm_(r[0]), envio: fmtDH_(r[1]), envioNum: r[1] instanceof Date ? r[1].getTime() : 0,
+      dataIso: r[1] instanceof Date ? Utilities.formatDate(r[1], 'America/Sao_Paulo', 'yyyy-MM-dd') : '',
       turno: norm_(r[2]), tema: norm_(r[3]), deEmail: norm_(r[4]).toLowerCase(), deNome: norm_(r[5]),
       paraEmail: norm_(r[6]).toLowerCase(), paraNome: norm_(r[7]), conteudo: conteudo, resumo: String(r[9] || ''),
       status: norm_(r[10]) || 'PENDENTE', aceite: fmtDH_(r[11]), comentario: String(r[12] || ''),
@@ -473,7 +473,7 @@ function comentariosDe_(id) {
   const sh = comentSheet_(), n = sh.getLastRow() - 1;
   if (n < 1) return [];
   return sh.getRange(2, 1, n, CAB_COMENT.length).getValues().filter(r => norm_(r[0]) === id)
-    .map(r => ({ quando: fmtDH_(r[1]), ts: (Object.prototype.toString.call(r[1]) === '[object Date]') ? r[1].getTime() : 0, email: norm_(r[2]).toLowerCase(), nome: norm_(r[3]), secao: norm_(r[4]), texto: String(r[5] || ''), pid: norm_(r[6]) }));
+    .map(r => ({ quando: fmtDH_(r[1]), ts: r[1] instanceof Date ? r[1].getTime() : 0, email: norm_(r[2]).toLowerCase(), nome: norm_(r[3]), secao: norm_(r[4]), texto: String(r[5] || ''), pid: norm_(r[6]) }));
 }
 /** Remetente = pessoa que gravou (DE_ID) OU pessoa escolhida em "De". Linhas antigas: por e-mail. */
 function souRemetente_(b, u) {
@@ -908,4 +908,183 @@ function colsSetor_(c) {
   return [t(c.setor), (v.ops || []).join(', '), t(k.total), t(k.indisp), t(k.ofert), t(k.prog), t(k.carreg), t(k.aguard), veic, sacs];
 }
 
-return {FS_,SS_,abaMotoristas_,apiBastaoAceitar,apiBastaoEnviar,apiBastaoExcluir,apiBastaoExportar,apiBastaoInicio,apiBastaoResumo,apiComentar,apiMarcarPend,apiPassagem,apiPessoaResetarPin,apiPessoaSalvar,apiPessoas,apiSacMinhas,apiSacStatus,apiSessao,apiTrocarPin,apiVeiculos,areaNorm_,bastaoEnviar_,bastaoLerTodos_,bastaoLer_,bastaoSheet_,bloqueio_,bootstrapGoogle_,cacheGet_,cachePut_,chaveBloqueio_,checaEditavel_,colsSetor_,comentSheet_,comentarioAdd_,comentariosDe_,completarRecebedores_,emailAdmin_,fmtDH_,hashPin_,linkAceite_,logErro_,login,logout,mapaPlacas_,master_,migrarCab_,minhaVez_,motoristaCasa_,motoristasLer_,norm_,notificarN8n_,operacoesLista_,osa_,passagem_,pessoasLer_,pessoasSheet_,pinGravar_,pinHash_,podeAceitarP1_,podeAceitar_,podeEditar_,podeVer_,prop_,recebedorSlot_,sacAbaInfo_,sacChaveDe_,sacLog_,sacMapa_,sacOpcoes_,salt_,sessaoCriar_,sessaoLer_,slotMestre_,souRemetente_,urlApp_,usuarioDePessoa_,usuarioPorToken_,usuariosAtivos_,usuariosLinhas_,veiculosLer_};};
+/* ================= v14b · MEU PERFIL (a pessoa troca a própria função, operações e motoristas) =================
+ * Coluna K de PESSOAS_PASSAGEM (MOTORISTAS, no fim): JSON { "sac": {"definido": true|false, "lista": [...]}, "extras": [...] }
+ *  - sac.definido = true  -> a ficha SAC usa sac.lista (mesmo vazia). false/ausente -> usa a coluna da aba SAC RESPONSAVEL (como antes).
+ *  - extras -> veículos/motoristas acrescentados à mão que não estão no GERENCIAMENTO DE RISCO (Programação, Operação, Emissão, GR).
+ *  Cada item: { "n": nome, "p": placa, "p2": placa 2, "pf": perfil veículo, "op": operação, "m": true se digitado à mão }.
+ * Gravado SOMENTE na linha da pessoa em PESSOAS_PASSAGEM (planilha do app). Nada é gravado na SAC RESPONSAVEL nem nas abas de origem.
+ * Áreas novas: EMISSÃO e GR usam a mesma ficha da Programação (o setor gravado na passagem é o nome real da área). */
+const AREAS_NOVAS_V14B = ['EMISSÃO', 'GR', 'CONTRATAÇÃO'];
+AREAS_NOVAS_V14B.forEach(a => { if (AREAS_PESSOAS.indexOf(a) < 0) AREAS_PESSOAS.push(a); });
+if (CAB_PESSOAS.indexOf('MOTORISTAS') < 0) CAB_PESSOAS.push('MOTORISTAS'); // coluna K
+function motLer_(v) {
+  let o = null; try { o = JSON.parse(String(v || '') || 'null'); } catch (e) { o = null; }
+  const lim = x => ({ n: norm_(x && x.n).slice(0, 80), p: placaNorm_(x && x.p), p2: placaNorm_(x && x.p2), pf: norm_(x && x.pf).slice(0, 40), op: norm_(x && x.op).toUpperCase().slice(0, 60), m: !!(x && x.m) });
+  const arr = a => (Array.isArray(a) ? a : []).map(lim).filter(x => x.n || x.p).slice(0, 150);
+  return { sac: { definido: !!(o && o.sac && o.sac.definido), lista: arr(o && o.sac && o.sac.lista) }, extras: arr(o && o.extras) };
+}
+/* Leitura da coluna K (acrescenta o campo sem mexer na leitura das colunas A–J). */
+const pessoasLerBase_ = pessoasLer_;
+pessoasLer_ = function () {
+  const ps = pessoasLerBase_();
+  const sh = pessoasSheet_(), n = sh.getLastRow() - 1;
+  const col = n >= 1 ? sh.getRange(2, 11, n, 1).getValues() : [];
+  ps.forEach(p => { p.motoristas = motLer_(col[p.linha - 2] ? col[p.linha - 2][0] : ''); });
+  return ps;
+};
+function motGravar_(linha, mot) { pessoasSheet_().getRange(linha, 11).setValue(JSON.stringify(mot)); }
+/** Lista de motoristas que a pessoa SAC usa: a salva em Pessoas (se definida) ou a coluna da SAC RESPONSAVEL. */
+function sacListaPessoa_(p, mapa) {
+  if (p && p.motoristas && p.motoristas.sac.definido) return { fonte: 'pessoas', chave: p.nome, lista: p.motoristas.sac.lista.map(x => x.n).filter(Boolean) };
+  const k = sacChaveDe_(p ? p.nome : '', mapa);
+  return { fonte: 'sac_responsavel', chave: k, lista: k ? mapa[k] : [] };
+}
+function pessoaPorNomeOuId_(id, nome) {
+  const ps = pessoasLer_();
+  return (id && ps.find(x => x.id === id)) || (nome && ps.find(x => semAc_(x.nome) === semAc_(nome))) || null;
+}
+/** Dados do "Meu perfil": pessoa logada + motoristas ativos (GERENCIAMENTO DE RISCO) + operações. p = { id? } (outra pessoa só p/ gestão). */
+function apiMeuPerfil(token, p) {
+  const u = usuarioPorToken_(token); p = p || {};
+  const alvoId = norm_(p.id) || u.id;
+  if (alvoId !== u.id && u.perfil !== 'ADMIN') throw new Error('Você só pode ver o seu próprio perfil.');
+  const pe = pessoasLer_().find(x => x.id === alvoId); if (!pe) throw new Error('Seu cadastro não está em Pessoas. Peça para a gestão cadastrar.');
+  const m = motoristasLer_(), mapa = sacMapa_(), sl = sacListaPessoa_(pe, mapa);
+  const ativos = [], vistos = {};
+  (m.lista || []).forEach(v => { const k = semAc_(v.motorista) + '|' + v.placa; if (!v.motorista || vistos[k]) return; vistos[k] = 1;
+    ativos.push({ n: v.motorista, p: v.placa, p2: v.placa2, pf: v.perfil, op: v.operacao }); });
+  return { pessoa: pe, areas: AREAS_PESSOAS, souEu: alvoId === u.id, admin: u.perfil === 'ADMIN', ativos: ativos, ativosOk: !!m.ok, avisoAtivos: m.aviso || '',
+    operacoes: operacoesLista_(), sacPlanilha: (function () { const k = sacChaveDe_(pe.nome, mapa); return k ? mapa[k] : []; })(), sacFonte: sl.fonte, sacEfetivo: sl.lista };
+}
+/** Salva o próprio perfil (ou o de outra pessoa, se gestão). p = { id?, area?, operacoes?, sac?: {definido, lista}, extras?: [] } */
+function apiMeuPerfilSalvar(token, p) {
+  const u = usuarioPorToken_(token); p = p || {};
+  const alvoId = norm_(p.id) || u.id;
+  if (alvoId !== u.id && u.perfil !== 'ADMIN') throw new Error('Você só pode alterar o seu próprio perfil.');
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) throw new Error('Planilha ocupada, tente de novo.');
+  try {
+    const pe = pessoasLer_().find(x => x.id === alvoId); if (!pe) throw new Error('Pessoa não encontrada.');
+    const sh = pessoasSheet_();
+    if (p.area !== undefined) {
+      const area = areaNorm_(p.area);
+      if (AREAS_PESSOAS.indexOf(area) < 0) throw new Error('Função inválida.');
+      sh.getRange(pe.linha, 4).setValue(area);
+    }
+    if (p.operacoes !== undefined) {
+      const ops = (Array.isArray(p.operacoes) ? p.operacoes : []).map(norm_).filter(Boolean).map(x => x.replace(/\|/g, '/').slice(0, 60)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 30);
+      sh.getRange(pe.linha, 10).setValue(ops.join(' | '));
+    }
+    if (p.sac !== undefined || p.extras !== undefined) {
+      let mot = pe.motoristas || motLer_('');
+      if (p.sac !== undefined) mot.sac = { definido: !!(p.sac && p.sac.definido), lista: ((p.sac && p.sac.lista) || []) };
+      if (p.extras !== undefined) mot.extras = p.extras || [];
+      mot = motLer_(JSON.stringify(mot));
+      motGravar_(pe.linha, mot);
+    }
+    sh.getRange(pe.linha, 6, 1, 2).setValues([[new Date(), (u.nome || u.email) + (alvoId === u.id ? ' (meu perfil)' : '')]]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return apiMeuPerfil(token, { id: alvoId });
+}
+/* SAC: entregas e gravação de status passam a respeitar a lista salva pela pessoa (fallback: SAC RESPONSAVEL). */
+function sacAlvo_(u, f) {
+  const ps = pessoasLer_(), mapa = sacMapa_(), adm = u.perfil === 'ADMIN';
+  let pe = ps.find(x => x.id === u.id) || null;
+  if (adm && (f.sacId || f.sac)) { const q = pessoaPorNomeOuId_(norm_(f.sacId), norm_(f.sac)); if (q) pe = q; else if (f.sac) return { pe: null, fonte: 'sac_responsavel', chave: sacChaveDe_(f.sac, mapa), lista: mapa[sacChaveDe_(f.sac, mapa)] || [] }; }
+  if (!pe && u.nome) pe = { nome: u.nome };
+  return Object.assign({ pe: pe }, sacListaPessoa_(pe, mapa));
+}
+const apiSacMinhasBase_ = apiSacMinhas;
+apiSacMinhas = function (token, f) {
+  const u = usuarioPorToken_(token); f = f || {};
+  const alvo = sacAlvo_(u, f), adm = u.perfil === 'ADMIN';
+  const base = { sacs: Object.keys(sacMapa_()), sac: alvo.pe ? alvo.pe.nome : alvo.chave, fonte: alvo.fonte, motoristas: alvo.lista, itens: [], finalizadas: 0, opcoes: {}, clientes: [], avisos: [], podeGravar: false };
+  if (!alvo.lista.length) {
+    base.aviso = alvo.fonte === 'pessoas' ? 'Sua lista "Meus motoristas" está vazia. Toque em 👤 Meus motoristas para escolher ou acrescentar motoristas.'
+      : 'Seu nome (' + (alvo.pe ? alvo.pe.nome : u.nome) + ') não aparece no cabeçalho da aba SAC RESPONSAVEL. Toque em 👤 Meus motoristas para escolher os seus.';
+    base.dias = Math.min(SAC_DIAS_MAX, Math.max(1, Number(f.dias) || 7)); return base;
+  }
+  if (!adm && u.perfil !== 'SAC') base.aviso = 'Só o SAC (ou a gestão) atualiza o status.';
+  const dias = Math.min(SAC_DIAS_MAX, Math.max(1, Number(f.dias) || 7)), sel = Array.isArray(f.abas) && f.abas.length ? f.abas : null;
+  const lim = new Date(); lim.setDate(lim.getDate() - dias);
+  const limN = Number(Utilities.formatDate(lim, 'America/Sao_Paulo', 'yyyyMMdd')), casa = {}, porCli = {};
+  SAC_ABAS.forEach(cfg => {
+    if (sel && sel.indexOf(cfg.aba) < 0) return;
+    const info = sacAbaInfo_(cfg);
+    if (info.erro) { base.avisos.push(info.erro); return; }
+    const ix = info.ix, cols = Object.keys(ix).map(k => ix[k]).concat([info.st]).filter(i => i >= 0), c0 = Math.min.apply(null, cols), c1 = Math.max.apply(null, cols);
+    const ult = info.sh.getLastRow(), ini = Math.max(2, ult - SAC_CAUDA + 1); if (ult < ini) return;
+    const v = info.sh.getRange(ini, c0 + 1, ult - ini + 1, c1 - c0 + 1).getDisplayValues(), g = (r, i) => i >= 0 ? norm_(r[i - c0]) : '';
+    let opc = null;
+    v.forEach((r, i) => {
+      const d = g(r, ix.data).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), dn = d ? +d[3] * 10000 + +d[2] * 100 + +d[1] : 0;
+      if (!dn || dn < limN) return;
+      const mot = g(r, ix.mot); if (!mot) return;
+      if (casa[mot] === undefined) casa[mot] = alvo.lista.some(m => motoristaCasa_(m, mot));
+      if (!casa[mot]) return;
+      const st = g(r, info.st);
+      if (sacFinal_(st)) { base.finalizadas++; return; }
+      if (!opc) opc = sacOpcoes_(info, cfg);
+      base.itens.push({ aba: cfg.aba, cli: cfg.cli, linha: ini + i, data: d[0], plano: g(r, ix.plano), cliente: g(r, ix.cliente), nf: g(r, ix.nf), cidade: g(r, ix.cidade), motorista: mot, placa: placaNorm_(g(r, ix.placa)), status: st });
+      porCli[cfg.aba] = (porCli[cfg.aba] || 0) + 1;
+    });
+    if (opc) base.opcoes[cfg.aba] = opc.opcoes;
+  });
+  base.clientes = SAC_ABAS.filter(c => porCli[c.aba]).map(c => ({ aba: c.aba, cli: c.cli, n: porCli[c.aba] }));
+  base.itens.sort((a, b) => a.cli.localeCompare(b.cli) || a.motorista.localeCompare(b.motorista) || a.plano.localeCompare(b.plano) || a.linha - b.linha);
+  if (base.itens.length > 400) { base.cortado = base.itens.length; base.itens = base.itens.slice(0, 400); }
+  base.podeGravar = adm || u.perfil === 'SAC';
+  base.dias = dias;
+  return base;
+};
+const apiSacStatusBase_ = apiSacStatus;
+apiSacStatus = function (token, p) {
+  const u = usuarioPorToken_(token); p = p || {};
+  // Se a pessoa tem lista própria em Pessoas, confere o motorista por ela; senão, regra antiga (SAC RESPONSAVEL).
+  const pe = pessoasLer_().find(x => x.id === u.id);
+  if (u.perfil === 'ADMIN' || !(pe && pe.motoristas && pe.motoristas.sac.definido)) return apiSacStatusBase_(token, p);
+  if (u.perfil !== 'SAC') throw new Error('Só o SAC (ou a gestão) atualiza o status.');
+  const cfg = SAC_ABAS.find(c => c.aba === p.aba); if (!cfg) throw new Error('Aba não permitida.');
+  const linha = Number(p.linha), novo = String(p.status == null ? '' : p.status);
+  if (!(linha >= 2)) throw new Error('Linha inválida.');
+  if (!norm_(novo)) throw new Error('Escolha o status.');
+  const meus = pe.motoristas.sac.lista.map(x => x.n).filter(Boolean);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Planilha ocupada, tente de novo.');
+  let antes, r, info, ix;
+  try {
+    info = sacAbaInfo_(cfg); if (info.erro) throw new Error(info.erro + ' Nada foi gravado.');
+    ix = info.ix;
+    const o = sacOpcoes_(info, cfg);
+    if (o.daValidacao && o.opcoes.indexOf(novo) < 0) throw new Error('Status fora da lista da planilha.');
+    r = info.sh.getRange(linha, 1, 1, info.sh.getLastColumn()).getDisplayValues()[0];
+    const g = i => i >= 0 ? norm_(r[i]) : '';
+    if (g(ix.nf) !== norm_(p.nf) || g(ix.plano) !== norm_(p.plano)) throw new Error('A planilha mudou (a NF não está mais nessa linha). Recarregue a lista e tente de novo.');
+    if (!meus.some(m => motoristaCasa_(m, g(ix.mot)))) throw new Error('Este motorista não está na sua lista "Meus motoristas".');
+    const cel = info.sh.getRange(linha, info.st + 1);
+    if (cel.getFormula()) throw new Error('A célula de status desta linha tem fórmula; não foi alterada.');
+    antes = r[info.st];
+    cel.setValue(novo);
+    SpreadsheetApp.flush();
+    try { sacLog_([new Date(), u.id, u.nome, linha, g(ix.nf), g(ix.plano), g(ix.cliente), g(ix.mot), antes, novo, cfg.aba]); } catch (e) { logErro_('sacLog_', e, { linha: linha }); }
+  } catch (e) { logErro_('apiSacStatus', e, { aba: p.aba, linha: linha, nf: p.nf, status: novo }); throw e; }
+  finally { lock.releaseLock(); }
+  const g2 = i => i >= 0 ? norm_(r[i]) : '';
+  return { ok: true, aba: cfg.aba, cli: cfg.cli, linha: linha, nf: g2(ix.nf), plano: g2(ix.plano), cliente: g2(ix.cliente), motorista: g2(ix.mot), antes: antes, status: novo, final: sacFinal_(novo), em: fmtDH_(new Date()), por: u.nome };
+};
+/* Excel: coluna nova no FIM (Contratação), sem deslocar as anteriores. */
+const apiBastaoExportarBase_ = apiBastaoExportar;
+apiBastaoExportar = function (token, f) {
+  const r = apiBastaoExportarBase_(token, f);
+  r.cab = r.cab.concat(['Contratação (cliente · quadro atual · desejado · gap · em negociação · fechados terceiros · agregados hoje · agregados 7 dias · obs)']);
+  let tudo = bastaoLer_().sort((a, b) => (b.envioNum - a.envioNum) || (b.linha - a.linha));
+  if (f && f.status) tudo = tudo.filter(b => b.status === f.status);
+  const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
+  r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
+    return l.concat([(c.contratacao || []).map(x => [x.cliente, x.atual, x.desejado, contratGap_(x), x.negociacao, x.fech_terc, x.fech_agr_hoje, x.fech_agr_7d, x.obs].map(y => y == null ? '' : y).join(' · ')).join('\n')]); });
+  return r;
+};
+function contratGap_(x) { const d = Number(x.desejado), a = Number(x.atual); if (x.desejado === '' || x.desejado == null || x.atual === '' || x.atual == null || isNaN(d) || isNaN(a)) return ''; return d - a; }
+
+return {FS_,SS_,abaMotoristas_,apiBastaoAceitar,apiBastaoEnviar,apiBastaoExcluir,apiBastaoExportar,apiBastaoInicio,apiBastaoResumo,apiComentar,apiMarcarPend,apiMeuPerfil,apiMeuPerfilSalvar,apiPassagem,apiPessoaResetarPin,apiPessoaSalvar,apiPessoas,apiSacMinhas,apiSacStatus,apiSessao,apiTrocarPin,apiVeiculos,areaNorm_,bastaoEnviar_,bastaoLerTodos_,bastaoLer_,bastaoSheet_,bloqueio_,bootstrapGoogle_,cacheGet_,cachePut_,chaveBloqueio_,checaEditavel_,colsSetor_,comentSheet_,comentarioAdd_,comentariosDe_,completarRecebedores_,contratGap_,emailAdmin_,fmtDH_,hashPin_,linkAceite_,logErro_,login,logout,mapaPlacas_,master_,migrarCab_,minhaVez_,motGravar_,motLer_,motoristaCasa_,motoristasLer_,norm_,notificarN8n_,operacoesLista_,osa_,passagem_,pessoaPorNomeOuId_,pessoasLer_,pessoasSheet_,pinGravar_,pinHash_,podeAceitarP1_,podeAceitar_,podeEditar_,podeVer_,prop_,recebedorSlot_,sacAbaInfo_,sacAlvo_,sacChaveDe_,sacListaPessoa_,sacLog_,sacMapa_,sacOpcoes_,salt_,sessaoCriar_,sessaoLer_,slotMestre_,souRemetente_,urlApp_,usuarioDePessoa_,usuarioPorToken_,usuariosAtivos_,usuariosLinhas_,veiculosLer_};};

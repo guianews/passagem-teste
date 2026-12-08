@@ -124,6 +124,9 @@ const PESSOAS_TESTE = [
   { id: 'P-TESTE-GES', nome: 'GESTÃO TESTE', email: 'gestao.teste@teste', area: 'GESTÃO', pin: '4444', ops: '' },
   { id: 'P-TESTE-SAC2', nome: 'SAC DOIS TESTE', email: 'sac2.teste@teste', area: 'SAC', pin: '5555', ops: '' },
   { id: 'P-TESTE-PROG2', nome: 'PROGRAMAÇÃO DOIS TESTE', email: 'prog2.teste@teste', area: 'PROGRAMAÇÃO', pin: '6666', ops: 'NADIR | SUPPLEY' },
+  { id: 'P-TESTE-EMI', nome: 'EMISSÃO TESTE', email: 'emissao.teste@teste', area: 'EMISSÃO', pin: '7777', ops: 'CAFÉ 3C - SUMARE' },
+  { id: 'P-TESTE-GR', nome: 'GR TESTE', email: 'gr.teste@teste', area: 'GR', pin: '8888', ops: 'FLORA' },
+  { id: 'P-TESTE-CON', nome: 'CONTRATAÇÃO TESTE', email: 'contratacao.teste@teste', area: 'CONTRATAÇÃO', pin: '9999', ops: '' },
 ];
 const cabP = ['ID','NOME','EMAIL','AREA','ATIVO','ATUALIZADO_EM','ATUALIZADO_POR','PIN','PIN_DEFINIDO','OPERACOES'];
 const CAB_B = ['ID','DATA_HORA_ENVIO','TURNO','TEMA','DE_EMAIL','DE_NOME','PARA_EMAIL','PARA_NOME','CONTEUDO_JSON','RESUMO','STATUS','DATA_HORA_ACEITE','COMENTARIO_ACEITE','DE_ID','PARA_ID','PARA2_EMAIL','PARA2_NOME','PARA2_ID','STATUS_P1','ACEITE_P1_EM','STATUS_P2','ACEITE_P2_EM','COMENTARIO_P1','COMENTARIO_P2'];
