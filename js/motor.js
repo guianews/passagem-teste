@@ -1095,7 +1095,7 @@ apiBastaoExportar = function (token, f) {
   if (f && f.status) tudo = tudo.filter(b => b.status === f.status);
   const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
   r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
-    return l.concat([(c.emissao || []).map(x => [x.oc ? 'OC ' + x.oc : '', x.pedido ? 'Pedido ' + x.pedido : '', x.plano ? 'Plano ' + x.plano : '', x.status, x.obs].filter(Boolean).join(' · ')).join('\n')]); });
+    return l.concat([(c.emissao || []).map(x => [x.oc ? (/^oc\b/i.test(String(x.oc)) ? '' : 'OC ') + x.oc : '', x.pedido ? (/^ped/i.test(String(x.pedido)) ? '' : 'Pedido ') + x.pedido : '', x.plano ? (/^plano\b/i.test(String(x.plano)) ? '' : 'Plano ') + x.plano : '', x.status, x.obs].filter(Boolean).join(' · ')).join('\n')]); });
   return r;
 };
 function contratGap_(x) { const d = Number(x.desejado), a = Number(x.atual); if (x.desejado === '' || x.desejado == null || x.atual === '' || x.atual == null || isNaN(d) || isNaN(a)) return ''; return d - a; }

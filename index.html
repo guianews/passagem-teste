@@ -698,7 +698,7 @@ const EMI_STATUS=['Emitido','Em trânsito','Aguardando descarga','Entregue','Can
 const emissaoLinhas=a=>(Array.isArray(a)?a:[]).filter(x=>x&&(x.oc||x.pedido||x.plano||x.status||x.obs));
 function emiOpts(v){const l=EMI_STATUS.concat(v&&EMI_STATUS.indexOf(v)<0?[v]:[]);return '<option value="">—</option>'+l.map(x=>'<option value="'+esc(x)+'"'+(v===x?' selected':'')+'>'+esc(x)+'</option>').join('');}
 function emiVazio(){return '<div class="empty" style="padding:12px"><div class="e">🧾</div>Nenhuma viagem emitida ainda.</div>';}
-function emiTxt(x){const v=y=>y==null?'':String(y).trim();return '• '+[x.oc?'OC '+v(x.oc):'',x.pedido?'Pedido '+v(x.pedido):'',x.plano?'Plano '+v(x.plano):''].filter(Boolean).join(' · ')+(x.status?' – *'+v(x.status)+'*':'')+(x.obs?' ('+v(x.obs)+')':'');}
+function emiTxt(x){const v=y=>y==null?'':String(y).trim();return '• '+[x.oc?(/^oc\b/i.test(v(x.oc))?'':'OC ')+v(x.oc):'',x.pedido?(/^ped/i.test(v(x.pedido))?'':'Pedido ')+v(x.pedido):'',x.plano?(/^plano\b/i.test(v(x.plano))?'':'Plano ')+v(x.plano):''].filter(Boolean).join(' · ')+(x.status?' – *'+v(x.status)+'*':'')+(x.obs?' ('+v(x.obs)+')':'');}
 function emiTabela(a){if(!a.length)return '<div class="mini">—</div>';
  return '<div style="overflow-x:auto"><table class="tbl"><tr><th style="text-align:left">OC</th><th style="text-align:left">Pedido</th><th style="text-align:left">Plano</th><th style="text-align:left">Status</th></tr>'+
   a.map(x=>'<tr><td>'+esc(x.oc||'—')+'</td><td>'+esc(x.pedido||'—')+'</td><td>'+esc(x.plano||'—')+'</td><td><b>'+esc(x.status||'—')+'</b>'+(x.obs?'<div class="mini">'+esc(x.obs)+'</div>':'')+'</td></tr>').join('')+'</table></div>';}
