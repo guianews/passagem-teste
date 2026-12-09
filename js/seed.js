@@ -119,11 +119,11 @@ const validacoes = [['CAFÉ-GRU', 'STATUS SAC', ST_SAC], ['CAFÉ - SJC', 'STATUS
 
 const PESSOAS_TESTE = [
   { id: 'P-TESTE-SAC', nome: 'SAC TESTE', email: 'sac.teste@teste', area: 'SAC', pin: '1111', ops: '' },
-  { id: 'P-TESTE-PROG', nome: 'PROGRAMAÇÃO TESTE', email: 'prog.teste@teste', area: 'PROGRAMAÇÃO', pin: '2222', ops: 'CAFÉ 3C - GLP' },
-  { id: 'P-TESTE-OPE', nome: 'OPERAÇÃO TESTE', email: 'op.teste@teste', area: 'OPERAÇÃO', pin: '3333', ops: 'ARCOR | FLORA' },
+  { id: 'P-TESTE-PROG', nome: 'PROGRAMAÇÃO TESTE', email: 'prog.teste@teste', area: 'OPERAÇÃO / PROGRAMAÇÃO', pin: '2222', ops: 'CAFÉ 3C - GLP' },
+  { id: 'P-TESTE-OPE', nome: 'OPERAÇÃO TESTE', email: 'op.teste@teste', area: 'OPERAÇÃO / PROGRAMAÇÃO', pin: '3333', ops: 'ARCOR | FLORA' },
   { id: 'P-TESTE-GES', nome: 'GESTÃO TESTE', email: 'gestao.teste@teste', area: 'GESTÃO', pin: '4444', ops: '' },
   { id: 'P-TESTE-SAC2', nome: 'SAC DOIS TESTE', email: 'sac2.teste@teste', area: 'SAC', pin: '5555', ops: '' },
-  { id: 'P-TESTE-PROG2', nome: 'PROGRAMAÇÃO DOIS TESTE', email: 'prog2.teste@teste', area: 'PROGRAMAÇÃO', pin: '6666', ops: 'NADIR | SUPPLEY' },
+  { id: 'P-TESTE-PROG2', nome: 'PROGRAMAÇÃO DOIS TESTE', email: 'prog2.teste@teste', area: 'OPERAÇÃO / PROGRAMAÇÃO', pin: '6666', ops: 'NADIR | SUPPLEY' },
   { id: 'P-TESTE-EMI', nome: 'EMISSÃO TESTE', email: 'emissao.teste@teste', area: 'EMISSÃO', pin: '7777', ops: 'CAFÉ 3C - SUMARE' },
   { id: 'P-TESTE-GR', nome: 'GR TESTE', email: 'gr.teste@teste', area: 'GR', pin: '8888', ops: 'FLORA' },
   { id: 'P-TESTE-CON', nome: 'CONTRATAÇÃO TESTE', email: 'contratacao.teste@teste', area: 'CONTRATAÇÃO', pin: '9999', ops: '' },

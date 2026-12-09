@@ -627,7 +627,7 @@ function apiPessoas(token) { const u = usuarioPorToken_(token); return { pessoas
 function apiPessoaSalvar(token, p) {
   const u = usuarioPorToken_(token); p = p || {};
   if (u.perfil !== 'ADMIN') throw new Error('Só a gestão pode cadastrar ou editar pessoas.');
-  const nome = norm_(p.nome), email = norm_(p.email).toLowerCase(), area = areaNorm_(p.area);
+  const nome = norm_(p.nome), email = norm_(p.email).toLowerCase(), area = (function (a) { a = areaNorm_(p.area); return AREAS_REMOVIDAS[a] || a; })();
   if (nome.length < 2) throw new Error('Informe o nome.');
   if (!email) throw new Error('Informe o e-mail (ele é usado no login).');
   if (!EMAIL_RE.test(email) || email.length > 254) throw new Error('E-mail inválido.');
@@ -915,9 +915,12 @@ function colsSetor_(c) {
  *  Cada item: { "n": nome, "p": placa, "p2": placa 2, "pf": perfil veículo, "op": operação, "m": true se digitado à mão }.
  * Gravado SOMENTE na linha da pessoa em PESSOAS_PASSAGEM (planilha do app). Nada é gravado na SAC RESPONSAVEL nem nas abas de origem.
  * Áreas novas: EMISSÃO (ficha própria "Viagens emitidas", 09/12) e CONTRATAÇÃO. GR foi removido: quem tiver GR salvo em Pessoas é lido como PROGRAMAÇÃO (a planilha não é alterada). */
-const AREAS_REMOVIDAS = { 'GR': 'PROGRAMAÇÃO' };
+const SETOR_OPPROG = 'OPERAÇÃO / PROGRAMAÇÃO'; // 09/12 11:23: Operação e Programação viraram um setor só
+const AREAS_REMOVIDAS = { 'GR': SETOR_OPPROG, 'OPERAÇÃO': SETOR_OPPROG, 'PROGRAMAÇÃO': SETOR_OPPROG };
 const AREAS_NOVAS_V14B = ['EMISSÃO', 'CONTRATAÇÃO']; // GR removido (pedido da Sol 09/12)
 AREAS_NOVAS_V14B.forEach(a => { if (AREAS_PESSOAS.indexOf(a) < 0) AREAS_PESSOAS.push(a); });
+['OPERAÇÃO', 'PROGRAMAÇÃO'].forEach(a => { const i = AREAS_PESSOAS.indexOf(a); if (i >= 0) AREAS_PESSOAS.splice(i, 1); });
+if (AREAS_PESSOAS.indexOf(SETOR_OPPROG) < 0) AREAS_PESSOAS.unshift(SETOR_OPPROG);
 if (CAB_PESSOAS.indexOf('MOTORISTAS') < 0) CAB_PESSOAS.push('MOTORISTAS'); // coluna K
 function motLer_(v) {
   let o = null; try { o = JSON.parse(String(v || '') || 'null'); } catch (e) { o = null; }
@@ -968,7 +971,7 @@ function apiMeuPerfilSalvar(token, p) {
     const pe = pessoasLer_().find(x => x.id === alvoId); if (!pe) throw new Error('Pessoa não encontrada.');
     const sh = pessoasSheet_();
     if (p.area !== undefined) {
-      const area = areaNorm_(p.area);
+      const area = (function (a) { a = areaNorm_(p.area); return AREAS_REMOVIDAS[a] || a; })();
       if (AREAS_PESSOAS.indexOf(area) < 0) throw new Error('Função inválida.');
       sh.getRange(pe.linha, 4).setValue(area);
     }
@@ -1096,6 +1099,19 @@ apiBastaoExportar = function (token, f) {
   const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
   r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
     return l.concat([(c.emissao || []).map(x => [x.oc ? (/^oc\b/i.test(String(x.oc)) ? '' : 'OC ') + x.oc : '', x.pedido ? (/^ped/i.test(String(x.pedido)) ? '' : 'Pedido ') + x.pedido : '', x.plano ? (/^plano\b/i.test(String(x.plano)) ? '' : 'Plano ') + x.plano : '', x.status, x.obs].filter(Boolean).join(' · ')).join('\n')]); });
+  return r;
+};
+/* Excel: colunas novas no FIM (SM da ficha Operação / Programação e Pesquisa e liberação inicial da Contratação). */
+const apiBastaoExportarBase3_ = apiBastaoExportar;
+apiBastaoExportar = function (token, f) {
+  const r = apiBastaoExportarBase3_(token, f);
+  r.cab = r.cab.concat(['SM - solicitação de monitoramento (motorista · placa · nº SM · status · obs)', 'Contratação: pesquisa e liberação inicial (motorista · CPF/placa · status · obs)']);
+  let tudo = bastaoLer_().sort((a, b) => (b.envioNum - a.envioNum) || (b.linha - a.linha));
+  if (f && f.status) tudo = tudo.filter(b => b.status === f.status);
+  const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
+  const linha = (a, ks) => (a || []).map(x => ks.map(k => x[k]).filter(Boolean).join(' · ')).join('\n');
+  r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
+    return l.concat([linha(c.sm, ['motorista', 'placa', 'sm', 'status', 'obs']), linha(c.pesquisa, ['motorista', 'doc', 'status', 'obs'])]); });
   return r;
 };
 function contratGap_(x) { const d = Number(x.desejado), a = Number(x.atual); if (x.desejado === '' || x.desejado == null || x.atual === '' || x.atual == null || isNaN(d) || isNaN(a)) return ''; return d - a; }
