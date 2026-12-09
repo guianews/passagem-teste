@@ -597,7 +597,7 @@ function pessoasLer_() {
   const sh = pessoasSheet_(), n = sh.getLastRow() - 1;
   if (n < 1) return [];
   return sh.getRange(2, 1, n, CAB_PESSOAS.length).getValues().map((r, i) => ({
-    linha: i + 2, id: norm_(r[0]), nome: norm_(r[1]), email: norm_(r[2]).toLowerCase(), area: areaNorm_(r[3]) || 'SAC',
+    linha: i + 2, id: norm_(r[0]), nome: norm_(r[1]), email: norm_(r[2]).toLowerCase(), area: (function (a) { a = areaNorm_(r[3]) || 'SAC'; return AREAS_REMOVIDAS[a] || a; })(),
     ativo: ['NAO', 'NÃO', 'N', 'FALSE'].indexOf(norm_(r[4]).toUpperCase()) < 0,
     pinDefinido: norm_(r[8]).toUpperCase() === 'SIM' && !!norm_(r[7]), // hash fica na planilha; só o indicador vai para a tela
     operacoes: String(r[9] || '').split('|').map(norm_).filter(Boolean) }))
@@ -914,8 +914,9 @@ function colsSetor_(c) {
  *  - extras -> veículos/motoristas acrescentados à mão que não estão no GERENCIAMENTO DE RISCO (Programação, Operação, Emissão, GR).
  *  Cada item: { "n": nome, "p": placa, "p2": placa 2, "pf": perfil veículo, "op": operação, "m": true se digitado à mão }.
  * Gravado SOMENTE na linha da pessoa em PESSOAS_PASSAGEM (planilha do app). Nada é gravado na SAC RESPONSAVEL nem nas abas de origem.
- * Áreas novas: EMISSÃO e GR usam a mesma ficha da Programação (o setor gravado na passagem é o nome real da área). */
-const AREAS_NOVAS_V14B = ['EMISSÃO', 'GR', 'CONTRATAÇÃO'];
+ * Áreas novas: EMISSÃO (ficha própria "Viagens emitidas", 09/12) e CONTRATAÇÃO. GR foi removido: quem tiver GR salvo em Pessoas é lido como PROGRAMAÇÃO (a planilha não é alterada). */
+const AREAS_REMOVIDAS = { 'GR': 'PROGRAMAÇÃO' };
+const AREAS_NOVAS_V14B = ['EMISSÃO', 'CONTRATAÇÃO']; // GR removido (pedido da Sol 09/12)
 AREAS_NOVAS_V14B.forEach(a => { if (AREAS_PESSOAS.indexOf(a) < 0) AREAS_PESSOAS.push(a); });
 if (CAB_PESSOAS.indexOf('MOTORISTAS') < 0) CAB_PESSOAS.push('MOTORISTAS'); // coluna K
 function motLer_(v) {
@@ -1083,6 +1084,18 @@ apiBastaoExportar = function (token, f) {
   const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
   r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
     return l.concat([(c.contratacao || []).map(x => [x.cliente, x.atual, x.desejado, contratGap_(x), x.negociacao, x.fech_terc, x.fech_agr_hoje, x.fech_agr_7d, x.obs].map(y => y == null ? '' : y).join(' · ')).join('\n')]); });
+  return r;
+};
+/* Excel: coluna nova no FIM (Emissão · viagens emitidas), sem deslocar as anteriores. */
+const apiBastaoExportarBase2_ = apiBastaoExportar;
+apiBastaoExportar = function (token, f) {
+  const r = apiBastaoExportarBase2_(token, f);
+  r.cab = r.cab.concat(['Emissão: viagens emitidas (OC · pedido · plano · status · cliente/obs)']);
+  let tudo = bastaoLer_().sort((a, b) => (b.envioNum - a.envioNum) || (b.linha - a.linha));
+  if (f && f.status) tudo = tudo.filter(b => b.status === f.status);
+  const porId = {}; tudo.forEach(b => { porId[b.id] = b; });
+  r.linhas = r.linhas.map(l => { const b = porId[l[0]], c = (b && b.conteudo) || {};
+    return l.concat([(c.emissao || []).map(x => [x.oc ? 'OC ' + x.oc : '', x.pedido ? 'Pedido ' + x.pedido : '', x.plano ? 'Plano ' + x.plano : '', x.status, x.obs].filter(Boolean).join(' · ')).join('\n')]); });
   return r;
 };
 function contratGap_(x) { const d = Number(x.desejado), a = Number(x.atual); if (x.desejado === '' || x.desejado == null || x.atual === '' || x.atual == null || isNaN(d) || isNaN(a)) return ''; return d - a; }

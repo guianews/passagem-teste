@@ -97,6 +97,8 @@
   }
   let est = null; try { const s = localStorage.getItem(CHAVE); if (s) est = JSON.parse(s, reviver); } catch (e) { est = null; }
   try { montar(est); } catch (e) { console.warn('estado salvo inválido, recriando', e); montar(null); }
+  /* 09/12: setor GR removido — desativa o login gr.teste@teste também em estados já salvos no navegador */
+  try { const sh = app.getSheetByName('PESSOAS_PASSAGEM'); if (sh) { for (let r = 1; r < sh.d.length; r++) { const row = sh.d[r] || []; if (String(row[2] || '').toLowerCase() === 'gr.teste@teste') row[4] = 'NÃO'; } } } catch (e) {}
   salvar();
   window.zerarDadosTeste = function () {
     if (!confirm('Zerar os dados de teste?\n\nIsso apaga tudo o que você fez neste navegador (passagens, status, pessoas) e volta aos dados fictícios iniciais.')) return;

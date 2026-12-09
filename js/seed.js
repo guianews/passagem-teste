@@ -179,7 +179,7 @@ const historico = [
 ];
 const appTabs = {
   'USUARIOS': [['E-MAIL', 'NOME', 'PERFIL', 'ATIVO']],
-  'PESSOAS_PASSAGEM': [cabP].concat(PESSOAS_TESTE.map(p => [p.id, p.nome, p.email, p.area, 'SIM', '', '', '', '', p.ops])),
+  'PESSOAS_PASSAGEM': [cabP].concat(PESSOAS_TESTE.map(p => [p.id, p.nome, p.email, p.area, p.id === 'P-TESTE-GR' ? 'NÃO' : 'SIM', '', '', '', '', p.ops])), // GR desativado (09/12)
   'PASSAGEM_BASTAO': [CAB_B].concat(historico),
   'PASSAGEM_COMENTARIOS': [['ID_PASSAGEM', 'DATA_HORA', 'EMAIL', 'NOME', 'SECAO', 'TEXTO', 'PESSOA_ID']],
   'VEICULOS': [['PLACA', 'PERFIL', 'CAPACIDADE_PALETES', 'MOTORISTA', 'TIPO', 'STATUS', 'OBSERVACAO', 'ATUALIZADO_POR', 'ATUALIZADO_EM']],
